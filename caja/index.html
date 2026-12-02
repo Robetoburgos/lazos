@@ -27,10 +27,11 @@
     .rule-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);gap:10px;}
     .rule-row:last-child{border-bottom:none;}
     .total-line{display:flex;justify-content:space-between;font-weight:700;padding-top:8px;margin-top:4px;border-top:2px solid var(--ink);}
-    input[type=number],input[type=password],select{font-size:16px;padding:7px 8px;border:1px solid var(--rule);border-radius:var(--radius);background:#fff;font-variant-numeric:tabular-nums;}
+    input[type=number],input[type=password],input[type=date],select{font-size:15px;padding:7px 8px;border:1px solid var(--rule);border-radius:var(--radius);background:#fff;font-variant-numeric:tabular-nums;}
     input[type=number]{width:90px;text-align:right;}
     button{font-family:inherit;font-size:15px;padding:11px 16px;border-radius:var(--radius);border:1px solid var(--ink);background:var(--ink);color:var(--paper-2);cursor:pointer;}
     button.secondary{background:transparent;color:var(--ink);}
+    button.sm{padding:6px 10px;font-size:13px;}
     button.role-btn{width:100%;margin-bottom:10px;padding:16px;font-size:17px;text-align:left;background:var(--paper-2);color:var(--ink);}
     .link-btn{background:none;border:none;color:var(--gold);text-decoration:underline;padding:0;font-size:13px;cursor:pointer;}
     .badge{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--rule);}
@@ -43,6 +44,13 @@
     .stamp.warn{border-color:var(--gold);color:var(--gold);}
     .hist-row{padding:10px 0;border-bottom:1px solid var(--rule);cursor:pointer;}
     .hist-row:last-child{border-bottom:none;}
+    .seg-bar{display:flex;gap:6px;margin-bottom:12px;}
+    .seg-btn{flex:1;padding:8px;font-size:13px;text-align:center;border:1px solid var(--rule);background:transparent;color:var(--ink);border-radius:var(--radius);}
+    .seg-btn.active{background:var(--ink);color:var(--paper-2);border-color:var(--ink);font-weight:600;}
+    .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+    .kpi-box{background:var(--paper);border:1px solid var(--rule);border-radius:var(--radius);padding:10px;}
+    .kpi-label{font-size:12px;color:var(--ink-soft);margin-bottom:2px;}
+    .kpi-val{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;}
   </style>
 </head>
 <body>
@@ -57,7 +65,7 @@
   // 1. PEGA AQUÍ TUS CREDENCIALES DE FIREBASE (firebaseConfig)
   // =========================================================================
   const firebaseConfig = {
-     apiKey: "AIzaSyBrSgFwe0Nat1hN_UFdkL1RNwRmdiMD3U8",
+    apiKey: "AIzaSyBrSgFwe0Nat1hN_UFdkL1RNwRmdiMD3U8",
   authDomain: "flowcoin.firebaseapp.com",
   projectId: "flowcoin",
   storageBucket: "flowcoin.firebasestorage.app",
@@ -66,7 +74,7 @@
   measurementId: "G-1QQ7P45RH2"
   };
 
-  // Contraseña del administrador (puedes cambiarla aquí)
+  // Contraseña del administrador
   const ADMIN_PIN = '1234';
   // =========================================================================
 
@@ -81,6 +89,11 @@
   let unsubAdmin = null;
   const today = todayStr();
 
+  // Estado del módulo de consultas del administrador
+  let repModo = 'semana'; // 'semana' | 'dia'
+  let repSala = 'TODAS';  // 'TODAS' | 'A' | 'B'
+  let repFecha = today;   // Fecha referencia (YYYY-MM-DD)
+
   function detenerEscucha(){
     if(unsubAdmin){ unsubAdmin(); unsubAdmin = null; }
   }
@@ -89,7 +102,40 @@
   function fmt(n){ n = Math.round(n||0); return '$'+n.toLocaleString('es-MX'); }
   function horaActual(){ return new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}); }
   function fechaLegible(f){ const p=f.split('-'); const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; return parseInt(p[2])+' '+meses[parseInt(p[1])-1]+' '+p[0]; }
+  function fechaCorta(f){ const p=f.split('-'); const meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; return parseInt(p[2])+' '+meses[parseInt(p[1])-1]; }
   function docId(sala,fecha){ return sala+'_'+fecha; }
+
+  // Utilidades para semana de Lunes a Domingo
+  function parseLocalDate(str){
+    const p = str.split('-');
+    return new Date(parseInt(p[0]), parseInt(p[1])-1, parseInt(p[2]));
+  }
+  function formatLocalDate(d){
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return y+'-'+m+'-'+day;
+  }
+  function getSemanaRange(fechaRefStr){
+    const d = parseLocalDate(fechaRefStr);
+    const dayOfWeek = d.getDay(); // 0 = Domingo, 1 = Lunes ... 6 = Sábado
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const lunes = new Date(d);
+    lunes.setDate(d.getDate() + diffToMonday);
+    const domingo = new Date(lunes);
+    domingo.setDate(lunes.getDate() + 6);
+    const dias = [];
+    for(let i=0; i<7; i++){
+      const cur = new Date(lunes);
+      cur.setDate(lunes.getDate() + i);
+      dias.push(formatLocalDate(cur));
+    }
+    return {
+      inicio: formatLocalDate(lunes),
+      fin: formatLocalDate(domingo),
+      dias: dias
+    };
+  }
 
   function mostrarError(msg){
     limpiarError();
@@ -359,7 +405,6 @@
     currentSala = null;
     app.innerHTML = headerBar('Administrador') + '<p class="small">Sincronizando en tiempo real…</p>';
 
-    // Escucha en tiempo real de toda la colección 'turnos'
     unsubAdmin = onSnapshot(collection(db, 'turnos'), function(snapshot){
       turnoCache = {};
       indexCache = [];
@@ -368,13 +413,170 @@
         turnoCache[docId(data.sala, data.fecha)] = data;
         indexCache.push({ sala: data.sala, fecha: data.fecha });
       });
-      const tA = turnoCache[docId('A', today)] || null;
-      const tB = turnoCache[docId('B', today)] || null;
-      renderAdmin(tA, tB);
+      refrescarVistaAdmin();
     }, function(error){
       mostrarError(mensajeError(error));
     });
   };
+
+  function refrescarVistaAdmin(){
+    const tA = turnoCache[docId('A', today)] || null;
+    const tB = turnoCache[docId('B', today)] || null;
+    renderAdmin(tA, tB);
+  }
+
+  // =========================================================================
+  // CÁLCULO DE VENTA TOTAL, TRANSFERENCIAS, DEVOLUCIONES Y MERMA
+  // Fórmula Venta Total: (Inicial + Incrementos - Final) por denominación
+  // =========================================================================
+  function calcularMetricasTurno(t){
+    if(!t || !t.cierre) return null;
+    const incPorDenom = {1:0, 2:0, 5:0, 10:0};
+    (t.incrementos || []).forEach(function(inc){
+      if(incPorDenom[inc.denom] !== undefined){
+        incPorDenom[inc.denom] += (inc.cantidad || 0);
+      }
+    });
+
+    let ventaTotal = 0;
+    const desglose = {};
+    [1,2,5,10].forEach(function(d){
+      const ini = t.inicial['c'+d] || 0;
+      const inc = incPorDenom[d] || 0;
+      const fin = t.cierre['c'+d] || 0;
+      const piezas = ini + inc - fin;
+      const monto = piezas * d;
+      desglose[d] = { piezas: piezas, monto: monto };
+      ventaTotal += monto;
+    });
+
+    const transferencias = t.cierre.transferencias || 0;
+    const devoluciones = t.cierre.devoluciones || 0;
+
+    return {
+      ventaTotal: ventaTotal,
+      transferencias: transferencias,
+      devoluciones: devoluciones,
+      desglose: desglose
+    };
+  }
+
+  // Controles interactivos de consulta
+  window.setRepModo = function(modo){ repModo = modo; refrescarVistaAdmin(); };
+  window.setRepSala = function(sala){ repSala = sala; refrescarVistaAdmin(); };
+  window.setRepFecha = function(val){ if(val){ repFecha = val; refrescarVistaAdmin(); } };
+  window.moverRepFecha = function(deltaDias){
+    const d = parseLocalDate(repFecha);
+    d.setDate(d.getDate() + deltaDias);
+    repFecha = formatLocalDate(d);
+    refrescarVistaAdmin();
+  };
+
+  function renderConsultaCard(){
+    const salasFiltradas = repSala === 'TODAS' ? ['A','B'] : [repSala];
+    let fechasObjetivo = [];
+    let etiquetaPeriodo = '';
+
+    if(repModo === 'semana'){
+      const sem = getSemanaRange(repFecha);
+      fechasObjetivo = sem.dias;
+      etiquetaPeriodo = 'Lun ' + fechaCorta(sem.inicio) + ' — Dom ' + fechaCorta(sem.fin);
+    } else {
+      fechasObjetivo = [repFecha];
+      etiquetaPeriodo = fechaLegible(repFecha);
+    }
+
+    let sumaVenta = 0;
+    let sumaTransf = 0;
+    let sumaDev = 0;
+    let turnosCerradosCount = 0;
+    const sumaDenom = {1:0, 2:0, 5:0, 10:0};
+    const filasDetalle = [];
+
+    fechasObjetivo.forEach(function(f){
+      let ventaDia = 0, transfDia = 0, devDia = 0, hayDia = false;
+      salasFiltradas.forEach(function(s){
+        const t = turnoCache[docId(s, f)];
+        const m = calcularMetricasTurno(t);
+        if(m){
+          hayDia = true;
+          turnosCerradosCount++;
+          sumaVenta += m.ventaTotal;
+          sumaTransf += m.transferencias;
+          sumaDev += m.devoluciones;
+          ventaDia += m.ventaTotal;
+          transfDia += m.transferencias;
+          devDia += m.devoluciones;
+          [1,2,5,10].forEach(function(d){ sumaDenom[d] += m.desglose[d].monto; });
+        }
+      });
+      if(repModo === 'semana' && hayDia){
+        filasDetalle.push({ fecha: f, venta: ventaDia, transf: transfDia, dev: devDia });
+      }
+    });
+
+    // Cálculo automático de merma por devoluciones
+    const pctMerma = sumaVenta > 0 ? ((sumaDev / sumaVenta) * 100) : 0;
+    const pctMermaTxt = pctMerma.toFixed(1) + '%';
+    const colorMerma = pctMerma > 10 ? 'var(--bad)' : (pctMerma > 5 ? 'var(--gold)' : 'var(--ok)');
+
+    let html = '<div class="card"><h3>Consulta de ventas y merma</h3>'+
+      '<p class="small" style="margin-bottom:10px">Cálculo: (Inicial + Incrementos − Final) por moneda.</p>'+
+      // Selector Modo (Semana / Día)
+      '<div class="seg-bar">'+
+        '<button class="seg-btn '+(repModo==='semana'?'active':'')+'" onclick="setRepModo(\'semana\')">Semanal (Lun–Dom)</button>'+
+        '<button class="seg-btn '+(repModo==='dia'?'active':'')+'" onclick="setRepModo(\'dia\')">Por Día</button>'+
+      '</div>'+
+      // Selector Sala
+      '<div class="seg-bar">'+
+        '<button class="seg-btn '+(repSala==='TODAS'?'active':'')+'" onclick="setRepSala(\'TODAS\')">Ambas (A+B)</button>'+
+        '<button class="seg-btn '+(repSala==='A'?'active':'')+'" onclick="setRepSala(\'A\')">Sala A</button>'+
+        '<button class="seg-btn '+(repSala==='B'?'active':'')+'" onclick="setRepSala(\'B\')">Sala B</button>'+
+      '</div>'+
+      // Navegador de fecha
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:12px">'+
+        '<button class="secondary sm" onclick="moverRepFecha('+(repModo==='semana'?-7:-1)+')">◀ Ant.</button>'+
+        '<div style="text-align:center">'+
+          '<div style="font-weight:600;font-size:14px">'+etiquetaPeriodo+'</div>'+
+          '<input type="date" value="'+repFecha+'" onchange="setRepFecha(this.value)" style="margin-top:4px;font-size:13px;padding:4px 6px">'+
+        '</div>'+
+        '<button class="secondary sm" onclick="moverRepFecha('+(repModo==='semana'?7:1)+')">Sig. ▶</button>'+
+      '</div>';
+
+    if(turnosCerradosCount === 0){
+      html += '<p class="small" style="text-align:center;padding:12px 0">Sin turnos cerrados registrados en este periodo.</p></div>';
+      return html;
+    }
+
+    html += '<div class="kpi-grid">'+
+      '<div class="kpi-box"><div class="kpi-label">Venta total</div><div class="kpi-val">'+fmt(sumaVenta)+'</div></div>'+
+      '<div class="kpi-box"><div class="kpi-label">Merma por devoluciones</div><div class="kpi-val" style="color:'+colorMerma+'">'+pctMermaTxt+' <span class="small">('+fmt(sumaDev)+')</span></div></div>'+
+      '<div class="kpi-box"><div class="kpi-label">Total transferencias</div><div class="kpi-val">'+fmt(sumaTransf)+'</div></div>'+
+      '<div class="kpi-box"><div class="kpi-label">Total devoluciones</div><div class="kpi-val">'+fmt(sumaDev)+'</div></div>'+
+    '</div>'+
+    '<div style="margin-top:8px">'+
+      '<div class="small" style="font-weight:600;margin-bottom:4px">Desglose de venta por denominación:</div>'+
+      [1,2,5,10].map(function(d){
+        return '<div class="rule-row" style="padding:5px 0;font-size:13px"><span>Monedas de $'+d+'</span><span>'+fmt(sumaDenom[d])+'</span></div>';
+      }).join('')+
+    '</div>';
+
+    if(repModo === 'semana' && filasDetalle.length){
+      html += '<div style="margin-top:12px;border-top:1px solid var(--rule);padding-top:8px">'+
+        '<div class="small" style="font-weight:600;margin-bottom:4px">Desglose diario de la semana:</div>'+
+        filasDetalle.map(function(fd){
+          const mDia = fd.venta > 0 ? ((fd.dev / fd.venta)*100).toFixed(1)+'%' : '0.0%';
+          return '<div class="rule-row" style="padding:6px 0;font-size:13px">'+
+            '<span><strong>'+fechaCorta(fd.fecha)+'</strong></span>'+
+            '<span>Venta '+fmt(fd.venta)+' · Dev '+fmt(fd.dev)+' ('+mDia+')</span>'+
+          '</div>';
+        }).join('')+
+      '</div>';
+    }
+
+    html += '</div>';
+    return html;
+  }
 
   function resumenSala(sala,t){
     if(!t) return '<div class="card"><h3>Sala '+sala+'</h3><p class="small">Sin turno iniciado hoy.</p></div>';
@@ -401,6 +603,7 @@
     });
     app.innerHTML = headerBar('Administrador') +
       '<p class="small">'+fechaLegible(today)+' <span style="float:right;color:var(--ok)"><span class="live-dot"></span>En vivo</span></p>'+
+      renderConsultaCard() +
       resumenSala('A',tA) + resumenSala('B',tB) +
       '<h3 style="margin-top:24px">Historial</h3>'+
       '<div id="historial-list">'+
@@ -437,9 +640,10 @@
       el.innerHTML = '<p class="small" style="padding-top:8px">Inicial '+fmt(t.inicial.monto)+' · Incrementos '+fmt(totalInc)+' · Aún abierto</p>';
       return;
     }
+    const m = calcularMetricasTurno(t);
     el.innerHTML = '<p class="small" style="padding-top:8px">Inicial '+fmt(t.inicial.monto)+' · Devoluciones '+fmt(t.cierre.devoluciones)+' · Transferencias '+fmt(t.cierre.transferencias)+'<br>'+
       'Esperado '+fmt(t.cierre.esperado)+' · Contado '+fmt(t.cierre.final)+' (monedas '+fmt(t.cierre.montoMonedas)+' + billetes '+fmt(t.cierre.billetes)+')<br>'+
-      'Info: Cascada $5 '+fmt(t.cierre.cascada5)+' · Cascada $10 '+fmt(t.cierre.cascada10)+' · Billete x monedas '+fmt(t.cierre.billetePorMonedas)+
+      'Venta monedas: '+fmt(m ? m.ventaTotal : 0)+' · Info: Cascada $5 '+fmt(t.cierre.cascada5)+' · Cascada $10 '+fmt(t.cierre.cascada10)+' · Billete x monedas '+fmt(t.cierre.billetePorMonedas)+
       ' <button class="link-btn" onclick="event.stopPropagation();editarTurno(\''+sala+'\',\''+fecha+'\')">Corregir</button></p>';
   };
 
