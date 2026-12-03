@@ -27,7 +27,7 @@
     .rule-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);gap:10px;}
     .rule-row:last-child{border-bottom:none;}
     .total-line{display:flex;justify-content:space-between;font-weight:700;padding-top:8px;margin-top:4px;border-top:2px solid var(--ink);}
-    input[type=number],input[type=password],input[type=date],select{font-size:15px;padding:7px 8px;border:1px solid var(--rule);border-radius:var(--radius);background:#fff;font-variant-numeric:tabular-nums;}
+    input[type=number],input[type=password],input[type=text],input[type=date],select{font-size:15px;padding:7px 8px;border:1px solid var(--rule);border-radius:var(--radius);background:#fff;font-variant-numeric:tabular-nums;}
     input[type=number]{width:90px;text-align:right;}
     button{font-family:inherit;font-size:15px;padding:11px 16px;border-radius:var(--radius);border:1px solid var(--ink);background:var(--ink);color:var(--paper-2);cursor:pointer;}
     button.secondary{background:transparent;color:var(--ink);}
@@ -74,8 +74,12 @@
   measurementId: "G-1QQ7P45RH2"
   };
 
-  // Contraseña del administrador
-  const ADMIN_PIN = '1234';
+  // Claves iniciales por defecto (luego se pueden cambiar desde el panel Admin)
+  const DEFAULT_PINS = {
+    A: '1111',
+    B: '2222',
+    ADMIN: '1234'
+  };
   // =========================================================================
 
   const fbApp = initializeApp(firebaseConfig);
@@ -83,6 +87,7 @@
 
   const app = document.getElementById('app');
   let currentSala = null;
+  let pinsCache = { ...DEFAULT_PINS };
   let turnoCache = {};
   let indexCache = [];
   let editWorking = null;
@@ -92,7 +97,7 @@
   // Estado del módulo de consultas del administrador
   let repModo = 'semana'; // 'semana' | 'dia'
   let repSala = 'TODAS';  // 'TODAS' | 'A' | 'B'
-  let repFecha = today;   // Fecha referencia (YYYY-MM-DD)
+  let repFecha = today;
 
   function detenerEscucha(){
     if(unsubAdmin){ unsubAdmin(); unsubAdmin = null; }
@@ -118,7 +123,7 @@
   }
   function getSemanaRange(fechaRefStr){
     const d = parseLocalDate(fechaRefStr);
-    const dayOfWeek = d.getDay(); // 0 = Domingo, 1 = Lunes ... 6 = Sábado
+    const dayOfWeek = d.getDay();
     const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     const lunes = new Date(d);
     lunes.setDate(d.getDate() + diffToMonday);
@@ -145,12 +150,48 @@
     el.textContent = msg;
     app.prepend(el);
   }
+  function mostrarExito(msg){
+    limpiarError();
+    const el = document.createElement('div');
+    el.id = 'flowcoin-error';
+    el.style.cssText = 'background:#DFF0E3;border:1px solid var(--ok);color:var(--ok);padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:13px;';
+    el.textContent = msg;
+    app.prepend(el);
+  }
   function limpiarError(){ const el = document.getElementById('flowcoin-error'); if(el) el.remove(); }
   function mensajeError(e){
     return 'Error de conexión con Firebase: ' + (e && e.message ? e.message : 'error desconocido');
   }
 
-  // Operaciones en Firestore
+  // Cargar PINs desde Firestore (documento especial 'CONFIG_PINS' en la colección 'turnos')
+  async function loadPins(){
+    try{
+      const snap = await getDoc(doc(db, 'turnos', 'CONFIG_PINS'));
+      if(snap.exists()){
+        const data = snap.data();
+        pinsCache = {
+          A: data.A || DEFAULT_PINS.A,
+          B: data.B || DEFAULT_PINS.B,
+          ADMIN: data.ADMIN || DEFAULT_PINS.ADMIN
+        };
+      }
+    }catch(e){
+      // Si aún no existe o hay red lenta, usa los valores en caché / por defecto
+    }
+    return pinsCache;
+  }
+
+  async function savePins(nuevosPins){
+    await setDoc(doc(db, 'turnos', 'CONFIG_PINS'), {
+      esConfig: true,
+      A: nuevosPins.A,
+      B: nuevosPins.B,
+      ADMIN: nuevosPins.ADMIN
+    });
+    pinsCache = { ...nuevosPins };
+  }
+
+  // Operaciones de turnos en Firestore
   async function loadTurno(sala,fecha){
     const id = docId(sala,fecha);
     try{
@@ -177,8 +218,8 @@
       '<h1>FlowCoin</h1>'+
       '<p class="small">Control de flujo de efectivo — salas de máquinas</p>'+
       '<div style="margin-top:24px">'+
-        '<button class="role-btn" onclick="selectSala(\'A\')">Encargado — Sala A</button>'+
-        '<button class="role-btn" onclick="selectSala(\'B\')">Encargado — Sala B</button>'+
+        '<button class="role-btn" onclick="pedirPinSala(\'A\')">Encargado — Sala A</button>'+
+        '<button class="role-btn" onclick="pedirPinSala(\'B\')">Encargado — Sala B</button>'+
         '<button class="role-btn" onclick="selectAdmin()">Administrador</button>'+
       '</div>';
   };
@@ -186,6 +227,36 @@
   function headerBar(title){
     return '<div class="top-row"><h2>'+title+'</h2><button class="link-btn" onclick="init()">Cambiar rol</button></div>';
   }
+
+  // =========================================================================
+  // ACCESO CON CONTRASEÑA PARA ENCARGADO DE SALA A Y SALA B
+  // =========================================================================
+  window.pedirPinSala = async function(sala){
+    limpiarError();
+    detenerEscucha();
+    currentSala = null;
+    app.innerHTML = headerBar('Sala '+sala) +
+      '<div class="card"><h3>Acceso Encargado — Sala '+sala+'</h3>'+
+      '<p class="small">Ingresa tu contraseña personal para ver o registrar el turno.</p>'+
+      '<div class="rule-row" style="margin-top:8px"><span>Contraseña</span><input type="password" inputmode="numeric" id="sala-pin" style="width:140px" onkeydown="if(event.key===\'Enter\')verificarPinSala(\''+sala+'\')"></div>'+
+      '<div style="margin-top:16px;display:flex;gap:8px"><button class="secondary" onclick="init()">Cancelar</button><button onclick="verificarPinSala(\''+sala+'\')">Entrar</button></div>'+
+      '</div>';
+    const el = document.getElementById('sala-pin');
+    if(el) el.focus();
+    loadPins(); // Actualiza las claves desde la nube en segundo plano
+  };
+
+  window.verificarPinSala = async function(sala){
+    limpiarError();
+    const el = document.getElementById('sala-pin');
+    const val = el ? el.value.trim() : '';
+    await loadPins();
+    if(val !== pinsCache[sala]){
+      mostrarError('Contraseña incorrecta para la Sala '+sala+'.');
+      return;
+    }
+    selectSala(sala);
+  };
 
   window.selectSala = async function(sala){
     detenerEscucha();
@@ -317,7 +388,6 @@
       const devoluciones = parseFloat(document.getElementById('fin-dev').value)||0;
       const billetes = parseFloat(document.getElementById('fin-bill').value)||0;
 
-      // Campos meramente informativos
       const cascada5 = parseFloat(document.getElementById('fin-cascada5').value)||0;
       const cascada10 = parseFloat(document.getElementById('fin-cascada10').value)||0;
       const billetePorMonedas = parseFloat(document.getElementById('fin-bill-monedas').value)||0;
@@ -379,24 +449,29 @@
       '<div style="text-align:center;margin-top:6px"><button class="link-btn" onclick="confirmarReinicio(\''+currentSala+'\',\'encargado\')">Reiniciar turno de hoy</button></div>';
   }
 
+  // =========================================================================
+  // PANEL DE ADMINISTRADOR Y GESTIÓN DE CONTRASEÑAS
+  // =========================================================================
   window.selectAdmin = function(){
     limpiarError();
     detenerEscucha();
     currentSala = null;
     app.innerHTML = headerBar('Administrador') +
       '<div class="card"><h3>Acceso de administrador</h3>'+
-      '<div class="rule-row"><span>Contraseña</span><input type="password" id="admin-pin" style="width:140px" onkeydown="if(event.key===\'Enter\')verificarPin()"></div>'+
+      '<div class="rule-row"><span>Contraseña</span><input type="password" inputmode="numeric" id="admin-pin" style="width:140px" onkeydown="if(event.key===\'Enter\')verificarPin()"></div>'+
       '<div style="margin-top:16px;display:flex;gap:8px"><button class="secondary" onclick="init()">Cancelar</button><button onclick="verificarPin()">Entrar</button></div>'+
       '</div>';
     const el = document.getElementById('admin-pin');
     if(el) el.focus();
+    loadPins();
   };
 
   window.verificarPin = async function(){
     limpiarError();
     const el = document.getElementById('admin-pin');
-    const val = el ? el.value : '';
-    if(val !== ADMIN_PIN){ mostrarError('Contraseña incorrecta.'); return; }
+    const val = el ? el.value.trim() : '';
+    await loadPins();
+    if(val !== pinsCache.ADMIN){ mostrarError('Contraseña incorrecta.'); return; }
     mostrarPanelAdmin();
   };
 
@@ -409,14 +484,59 @@
       turnoCache = {};
       indexCache = [];
       snapshot.forEach(function(docSnap){
+        if(docSnap.id === 'CONFIG_PINS'){
+          const d = docSnap.data();
+          pinsCache = {
+            A: d.A || DEFAULT_PINS.A,
+            B: d.B || DEFAULT_PINS.B,
+            ADMIN: d.ADMIN || DEFAULT_PINS.ADMIN
+          };
+          return;
+        }
         const data = docSnap.data();
-        turnoCache[docId(data.sala, data.fecha)] = data;
-        indexCache.push({ sala: data.sala, fecha: data.fecha });
+        if(data && data.sala && data.fecha){
+          turnoCache[docId(data.sala, data.fecha)] = data;
+          indexCache.push({ sala: data.sala, fecha: data.fecha });
+        }
       });
       refrescarVistaAdmin();
     }, function(error){
       mostrarError(mensajeError(error));
     });
+  };
+
+  window.renderConfigPins = async function(){
+    limpiarError();
+    detenerEscucha();
+    await loadPins();
+    app.innerHTML = headerBar('Administrador') +
+      '<div class="card"><h3>Contraseñas de acceso</h3>'+
+      '<p class="small" style="margin-bottom:10px">Define una clave propia para cada sala y para tu panel. Se sincronizan al instante en todos los dispositivos.</p>'+
+      '<div class="rule-row"><span>Clave Encargado Sala A</span><input type="text" id="cfg-pin-a" value="'+pinsCache.A+'" style="width:110px;text-align:center"></div>'+
+      '<div class="rule-row"><span>Clave Encargado Sala B</span><input type="text" id="cfg-pin-b" value="'+pinsCache.B+'" style="width:110px;text-align:center"></div>'+
+      '<div class="rule-row"><span>Clave Administrador</span><input type="text" id="cfg-pin-admin" value="'+pinsCache.ADMIN+'" style="width:110px;text-align:center"></div>'+
+      '<div style="margin-top:16px;display:flex;gap:8px">'+
+        '<button class="secondary" onclick="mostrarPanelAdmin()">Volver</button>'+
+        '<button onclick="guardarConfigPins()">Guardar claves</button>'+
+      '</div></div>';
+  };
+
+  window.guardarConfigPins = async function(){
+    limpiarError();
+    const pinA = document.getElementById('cfg-pin-a').value.trim();
+    const pinB = document.getElementById('cfg-pin-b').value.trim();
+    const pinAdmin = document.getElementById('cfg-pin-admin').value.trim();
+    if(!pinA || !pinB || !pinAdmin){
+      mostrarError('Ninguna contraseña puede quedar vacía.');
+      return;
+    }
+    try{
+      await savePins({ A: pinA, B: pinB, ADMIN: pinAdmin });
+      mostrarPanelAdmin();
+      setTimeout(function(){ mostrarExito('Contraseñas actualizadas correctamente.'); }, 200);
+    }catch(e){
+      mostrarError(mensajeError(e));
+    }
   };
 
   function refrescarVistaAdmin(){
@@ -427,7 +547,6 @@
 
   // =========================================================================
   // CÁLCULO DE VENTA TOTAL, TRANSFERENCIAS, DEVOLUCIONES Y MERMA
-  // Fórmula Venta Total: (Inicial + Incrementos - Final) por denominación
   // =========================================================================
   function calcularMetricasTurno(t){
     if(!t || !t.cierre) return null;
@@ -461,7 +580,6 @@
     };
   }
 
-  // Controles interactivos de consulta
   window.setRepModo = function(modo){ repModo = modo; refrescarVistaAdmin(); };
   window.setRepSala = function(sala){ repSala = sala; refrescarVistaAdmin(); };
   window.setRepFecha = function(val){ if(val){ repFecha = val; refrescarVistaAdmin(); } };
@@ -515,25 +633,21 @@
       }
     });
 
-    // Cálculo automático de merma por devoluciones
     const pctMerma = sumaVenta > 0 ? ((sumaDev / sumaVenta) * 100) : 0;
     const pctMermaTxt = pctMerma.toFixed(1) + '%';
     const colorMerma = pctMerma > 10 ? 'var(--bad)' : (pctMerma > 5 ? 'var(--gold)' : 'var(--ok)');
 
     let html = '<div class="card"><h3>Consulta de ventas y merma</h3>'+
       '<p class="small" style="margin-bottom:10px">Cálculo: (Inicial + Incrementos − Final) por moneda.</p>'+
-      // Selector Modo (Semana / Día)
       '<div class="seg-bar">'+
         '<button class="seg-btn '+(repModo==='semana'?'active':'')+'" onclick="setRepModo(\'semana\')">Semanal (Lun–Dom)</button>'+
         '<button class="seg-btn '+(repModo==='dia'?'active':'')+'" onclick="setRepModo(\'dia\')">Por Día</button>'+
       '</div>'+
-      // Selector Sala
       '<div class="seg-bar">'+
         '<button class="seg-btn '+(repSala==='TODAS'?'active':'')+'" onclick="setRepSala(\'TODAS\')">Ambas (A+B)</button>'+
         '<button class="seg-btn '+(repSala==='A'?'active':'')+'" onclick="setRepSala(\'A\')">Sala A</button>'+
         '<button class="seg-btn '+(repSala==='B'?'active':'')+'" onclick="setRepSala(\'B\')">Sala B</button>'+
       '</div>'+
-      // Navegador de fecha
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:12px">'+
         '<button class="secondary sm" onclick="moverRepFecha('+(repModo==='semana'?-7:-1)+')">◀ Ant.</button>'+
         '<div style="text-align:center">'+
@@ -602,7 +716,10 @@
       return a.sala.localeCompare(b.sala);
     });
     app.innerHTML = headerBar('Administrador') +
-      '<p class="small">'+fechaLegible(today)+' <span style="float:right;color:var(--ok)"><span class="live-dot"></span>En vivo</span></p>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'+
+        '<span class="small">'+fechaLegible(today)+' · <span style="color:var(--ok)"><span class="live-dot"></span>En vivo</span></span>'+
+        '<button class="link-btn" onclick="renderConfigPins()">Configurar claves (PIN)</button>'+
+      '</div>'+
       renderConsultaCard() +
       resumenSala('A',tA) + resumenSala('B',tB) +
       '<h3 style="margin-top:24px">Historial</h3>'+
@@ -712,7 +829,6 @@
         const devoluciones = parseFloat(document.getElementById('edit-fin-dev').value)||0;
         const billetes = parseFloat(document.getElementById('edit-fin-bill').value)||0;
 
-        // Campos meramente informativos
         const cascada5 = parseFloat(document.getElementById('edit-fin-cascada5').value)||0;
         const cascada10 = parseFloat(document.getElementById('edit-fin-cascada10').value)||0;
         const billetePorMonedas = parseFloat(document.getElementById('edit-fin-bill-monedas').value)||0;
