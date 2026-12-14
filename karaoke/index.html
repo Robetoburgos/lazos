@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Karaoke Night Live — Edición Definitiva</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #131b2e;
+      --panel-light: #1c2742;
+      --primary: #3b82f6;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: radial-gradient(circle at top, #172038 0%, var(--bg) 70%);
+      color: var(--text); min-height: 100vh; padding: 16px;
+    }
+    header {
+      max-width: 1280px; margin: 0 auto 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    header h1 {
+      margin: 0; font-size: 1.7rem; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #60a5fa, #f59e0b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .mic-selector {
+      display: flex; align-items: center; gap: 8px; background: var(--panel);
+      padding: 6px 12px; border-radius: 10px; border: 1px solid #283554;
+    }
+    select, input {
+      background: var(--bg); color: var(--text); border: 1px solid #2e3c5e;
+      padding: 10px 12px; border-radius: 10px; font-size: 0.95rem; outline: none;
+    }
+    select:focus, input:focus { border-color: var(--primary); }
+    button {
+      padding: 10px 16px; border: none; border-radius: 10px; font-weight: 700;
+      cursor: pointer; font-size: 0.92rem; transition: transform 0.1s, filter 0.2s;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #06281e; }
+    .btn-accent { background: var(--accent); color: #1f1300; }
+    .btn-ghost { background: var(--panel-light); color: var(--text); }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; padding: 6px 10px; font-size: 0.8rem; }
+
+    .layout {
+      max-width: 1280px; margin: 0 auto;
+      display: grid; grid-template-columns: 2.1fr 1fr; gap: 18px;
+    }
+    .card {
+      background: var(--panel); border-radius: 16px; padding: 18px;
+      border: 1px solid #222f4d; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .row input { flex: 1; min-width: 160px; }
+
+    .video-box {
+      position: relative; padding-bottom: 56.25%; height: 0;
+      background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #283554;
+    }
+    .video-box iframe, #player {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    }
+
+    .meter-panel {
+      margin-top: 14px; background: var(--panel-light); padding: 14px; border-radius: 12px;
+    }
+    .meter-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.9rem; margin-bottom: 8px;
+    }
+    .badge-live {
+      padding: 3px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 700;
+      background: #334155; color: #cbd5e1;
+    }
+    .badge-live.active { background: rgba(16,185,129,0.2); color: #34d399; }
+    .bar-track {
+      height: 20px; background: var(--bg); border-radius: 10px; overflow: hidden; padding: 2px;
+    }
+    .bar-fill {
+      height: 100%; width: 2%; border-radius: 8px;
+      background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444);
+      transition: width 0.07s linear;
+    }
+    .status-line { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+
+    .side-col { display: flex; flex-direction: column; gap: 18px; }
+    .section-title {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 0 0 12px; font-size: 1.1rem;
+    }
+    .list { list-style: none; padding: 0; margin: 0; max-height: 250px; overflow-y: auto; }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--bg); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+      border: 1px solid #1f2b47;
+    }
+    .item-meta { display: flex; flex-direction: column; overflow: hidden; }
+    .item-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-pill {
+      background: var(--accent); color: #1a1000; font-weight: 900;
+      padding: 4px 10px; border-radius: 8px; font-size: 1.05rem; min-width: 48px; text-align: center;
+    }
+
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(5, 8, 17, 0.9);
+      justify-content: center; align-items: center; z-index: 999; padding: 16px;
+    }
+    .modal-card {
+      background: linear-gradient(160deg, #1b2640, #101728);
+      border: 2px solid var(--accent); border-radius: 24px; padding: 36px 28px;
+      max-width: 460px; width: 100%; text-align: center;
+      box-shadow: 0 0 50px rgba(245, 158, 11, 0.25);
+      animation: popIn 0.35s cubic-bezier(0.17, 0.89, 0.32, 1.28);
+    }
+    @keyframes popIn { from { transform: scale(0.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-singer { font-size: 1.2rem; color: var(--muted); font-weight: 600; }
+    .modal-score {
+      font-size: 5.5rem; font-weight: 900; line-height: 1; margin: 14px 0;
+      color: var(--accent); text-shadow: 0 4px 20px rgba(245,158,11,0.4);
+    }
+    .modal-phrase { font-size: 1.15rem; line-height: 1.45; margin-bottom: 24px; color: #f1f5f9; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <header>
+    <h1>🎤 KARAOKE NIGHT LIVE</h1>
+    <div class="mic-selector">
+      <span style="font-size:0.85rem; color:var(--muted);">🎙️ Micrófono:</span>
+      <select id="micSelect" onchange="switchMic()">
+        <option value="">Predeterminado del sistema</option>
+      </select>
+      <button class="btn-success" onclick="calibrateMic()">Calibrar (2s)</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="row">
+        <input type="text" id="singerInput" placeholder="Nombre del cantante actual..." value="Participante 1" />
+        <input type="text" id="urlInput" placeholder="Pega enlace de YouTube Karaoke o busca título..." />
+        <button class="btn-primary" onclick="playNow()">▶ Cantar Ya</button>
+        <button class="btn-ghost" onclick="addToQueue()" title="Agregar a la lista de espera">+ Cola</button>
+        <button class="btn-ghost" onclick="searchYouTube()" title="Buscar karaoke en YouTube">🔍</button>
+      </div>
+
+      <div class="video-box">
+        <iframe id="player"
+          src="https://www.youtube.com/embed/fJ9rUzIMcZQ?enablejsapi=1&rel=0&playsinline=1"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="autoplay; encrypted-media"
+          allowfullscreen>
+        </iframe>
+      </div>
+
+      <div class="meter-panel">
+        <div class="meter-header">
+          <span>🔥 Energía y Afinación en Vivo</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="badge-live" id="micBadge">Micrófono en espera</span>
+            <button class="btn-accent" onclick="finishAndScore()">⭐ Calificar Ahora</button>
+          </div>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="energyBar"></div>
+        </div>
+        <div class="status-line" id="statusText">
+          Tip: Abre siempre desde <strong>http://localhost:8000/index.html</strong> y haz clic en <strong>Calibrar (2s)</strong> antes de cantar.
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-col">
+      <div class="card">
+        <div class="section-title">
+          <span>📋 Próximos Turnos (<span id="queueCount">0</span>)</span>
+          <button class="btn-primary" style="padding:6px 12px; font-size:0.82rem;" onclick="playNextInQueue()">Siguiente ▶</button>
+        </div>
+        <ul class="list" id="queueList">
+          <li class="item-sub" style="text-align:center; padding:12px;">La cola está vacía. Usa "+ Cola" para anotar turnos.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>🏆 Top de la Noche</span>
+          <button class="btn-danger" onclick="clearRanking()">Reiniciar</button>
+        </div>
+        <ul class="list" id="rankingList">
+          <li class="item-sub" style="text-align:center; padding:12px;">Aún no hay calificaciones.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal" id="scoreModal">
+    <div class="modal-card">
+      <div class="modal-singer" id="modalSinger">Cantante</div>
+      <div class="modal-score" id="modalScore">9.5</div>
+      <div class="modal-phrase" id="modalPhrase">¡Increíble presentación!</div>
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <button class="btn-ghost" onclick="closeModal()">Cerrar</button>
+        <button class="btn-primary" onclick="closeModalAndNext()">Siguiente Turno 🎶</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    let player;
+    let audioCtx, analyser, micSource, dataArray, currentStream;
+    let isListening = false;
+    let noiseFloor = 0.015;
+
+    let totalFrames = 0;
+    let activeFrames = 0;
+    let energySum = 0;
+    let pitchStableFrames = 0;
+    let lastPitch = 0;
+    let scoredCurrentSong = false;
+
+    let queue = JSON.parse(localStorage.getItem('karaoke_queue') || '[]');
+    let rankings = JSON.parse(localStorage.getItem('karaoke_rankings') || '[]');
+
+    renderQueue();
+    renderRanking();
+
+    if (window.location.protocol === 'file:') {
+      document.getElementById('statusText').innerHTML =
+        '🚨 <strong>Atención:</strong> Abriste el archivo con doble clic (<code>file:///</code>). YouTube dará <strong>Error 153</strong>. Ábrelo desde <code>http://localhost:8000/index.html</code>.';
+    }
+
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player', {
+        events: {
+          onReady: () => loadMicDevices(),
+          onStateChange: onPlayerStateChange,
+          onError: onPlayerError
+        }
+      });
+    }
+
+    function onPlayerError(event) {
+      if ([101, 150, 153].includes(event.data)) {
+        document.getElementById('statusText').innerHTML =
+          '⚠️ <strong>Error ' + event.data + ':</strong> Este video bloquea reproducción externa o falta servidor HTTP (<code>localhost</code>). Prueba con otra pista karaoke de YouTube.';
+      }
+    }
+
+    function extractVideoID(input) {
+      const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+      const match = input.trim().match(regExp);
+      if (match && match[7].length === 11) return match[7];
+      if (/^[a-zA-Z0-9_-]{11}$/.test(input.trim())) return input.trim();
+      return null;
+    }
+
+    function searchYouTube() {
+      const q = document.getElementById('urlInput').value.trim() || 'karaoke español';
+      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' karaoke')}`, '_blank');
+    }
+
+    function playNow() {
+      const url = document.getElementById('urlInput').value;
+      const id = extractVideoID(url);
+      if (!id) {
+        alert('Pega un enlace válido de YouTube (o usa el botón 🔍 para buscar uno y copiar su enlace).');
+        return;
+      }
+      resetMetrics();
+      scoredCurrentSong = false;
+      player.loadVideoById(id);
+      document.getElementById('statusText').innerText = '🎶 Reproduciendo... ¡Canta con todo!';
+    }
+
+    function onPlayerStateChange(event) {
+      if (event.data === YT.PlayerState.PLAYING) {
+        if (!isListening) initAudio();
+        document.getElementById('micBadge').innerText = '🎙️ Escuchando en vivo';
+        document.getElementById('micBadge').classList.add('active');
+      } else if (event.data === YT.PlayerState.ENDED && !scoredCurrentSong) {
+        finishAndScore();
+      } else {
+        document.getElementById('micBadge').innerText = 'En pausa';
+        document.getElementById('micBadge').classList.remove('active');
+      }
+    }
+
+    async function loadMicDevices() {
+      try {
+        await navigator.mediaDevices.getUserMedia({ audio: true });
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const select = document.getElementById('micSelect');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">Predeterminado del sistema</option>';
+        devices.filter(d => d.kind === 'audioinput').forEach((d, idx) => {
+          const opt = document.createElement('option');
+          opt.value = d.deviceId;
+          opt.text = d.label || `Micrófono ${idx + 1}`;
+          select.appendChild(opt);
+        });
+        select.value = currentVal;
+      } catch (_) {}
+    }
+
+    async function switchMic() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+      }
+      audioCtx = null;
+      isListening = false;
+      await initAudio();
+    }
+
+    async function initAudio() {
+      if (audioCtx) return;
+      try {
+        const deviceId = document.getElementById('micSelect').value;
+        const constraints = {
+          audio: {
+            deviceId: deviceId ? { exact: deviceId } : undefined,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        };
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        micSource = audioCtx.createMediaStreamSource(currentStream);
+        micSource.connect(analyser);
+        dataArray = new Float32Array(analyser.fftSize);
+        isListening = true;
+        loadMicDevices();
+        analyzeLoop();
+      } catch (err) {
+        document.getElementById('statusText').innerHTML =
+          '⚠️ <strong>No se detectó micrófono.</strong> Verifica permisos del navegador o abre en servidor local / HTTPS.';
+      }
+    }
+
+    async function calibrateMic() {
+      await initAudio();
+      if (!analyser) return;
+      document.getElementById('statusText').innerText = '🤫 Calibrando ruido de sala (2 segundos)...';
+      const samples = [];
+      const timer = setInterval(() => {
+        analyser.getFloatTimeDomainData(dataArray);
+        samples.push(getRMS(dataArray));
+      }, 50);
+
+      setTimeout(() => {
+        clearInterval(timer);
+        const avg = samples.reduce((a, b) => a + b, 0) / (samples.length || 1);
+        noiseFloor = Math.max(0.012, avg * 1.4);
+        resetMetrics();
+        document.getElementById('statusText').innerText = '✅ Micrófono calibrado y listo para cantar.';
+      }, 2000);
+    }
+
+    function resetMetrics() {
+      totalFrames = 0;
+      activeFrames = 0;
+      energySum = 0;
+      pitchStableFrames = 0;
+      lastPitch = 0;
+    }
+
+    function analyzeLoop() {
+      if (!isListening) return;
+      requestAnimationFrame(analyzeLoop);
+
+      if (!player || typeof player.getPlayerState !== 'function' || player.getPlayerState() !== YT.PlayerState.PLAYING) {
+        return;
+      }
+
+      analyser.getFloatTimeDomainData(dataArray);
+      const rms = getRMS(dataArray);
+      totalFrames++;
+
+      const bar = document.getElementById('energyBar');
+      if (rms > noiseFloor) {
+        activeFrames++;
+        const netEnergy = Math.min(1, (rms - noiseFloor) * 8.5);
+        energySum += netEnergy;
+        bar.style.width = `${Math.max(8, Math.round(netEnergy * 100))}%`;
+
+        const pitch = detectPitch(dataArray, audioCtx.sampleRate);
+        if (pitch > 85 && pitch < 950) {
+          if (lastPitch > 0 && Math.abs(pitch - lastPitch) < 20) {
+            pitchStableFrames++;
+          }
+          lastPitch = pitch;
+        }
+      } else {
+        bar.style.width = '3%';
+      }
+    }
+
+    function getRMS(buf) {
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      return Math.sqrt(sum / buf.length);
+    }
+
+    function detectPitch(buf, sampleRate) {
+      let bestOffset = -1;
+      let bestCorr = 0;
+      const minS = Math.floor(sampleRate / 950);
+      const maxS = Math.floor(sampleRate / 85);
+      for (let offset = minS; offset < maxS; offset++) {
+        let corr = 0;
+        for (let i = 0; i < maxS; i++) corr += Math.abs(buf[i] - buf[i + offset]);
+        corr = 1 - (corr / maxS);
+        if (corr > 0.9 && corr > bestCorr) {
+          bestCorr = corr;
+          bestOffset = offset;
+        }
+      }
+      return bestOffset > -1 ? sampleRate / bestOffset : -1;
+    }
+
+    function finishAndScore() {
+      scoredCurrentSong = true;
+      if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
+
+      const participation = totalFrames > 0 ? activeFrames / totalFrames : 0;
+      const avgEnergy = activeFrames > 0 ? energySum / activeFrames : 0;
+      const stability = activeFrames > 0 ? pitchStableFrames / activeFrames : 0;
+
+      const ptsPart = Math.min(2.3, participation * 4.0);
+      const ptsEnergy = Math.min(1.5, avgEnergy * 2.4);
+      const ptsPitch = Math.min(1.2, stability * 2.2);
+
+      const raw = 5.0 + ptsPart + ptsEnergy + ptsPitch;
+      const finalScore = Math.min(10.0, Math.max(5.0, Math.round(raw * 10) / 10));
+
+      const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
+      const phrase = getPhrase(finalScore);
+
+      document.getElementById('modalSinger').innerText = singer;
+      document.getElementById('modalScore').innerText = finalScore.toFixed(1);
+      document.getElementById('modalPhrase').innerText = phrase;
+      document.getElementById('scoreModal').style.display = 'flex';
+
+      playFanfare(finalScore);
+      if (finalScore >= 7.5) launchConfetti();
+
+      rankings.push({ singer, score: finalScore });
+      rankings.sort((a, b) => b.score - a.score);
+      localStorage.setItem('karaoke_rankings', JSON.stringify(rankings));
+      renderRanking();
+      resetMetrics();
+    }
+
+    function getPhrase(score) {
+      if (score >= 9.4) return '🌟 ¡LEYENDA DEL ESCENARIO! Directo a firmar contrato discográfico.';
+      if (score >= 8.5) return '🔥 ¡NIVEL ESTELAR! El público pide otra canción.';
+      if (score >= 7.5) return '👏 ¡MUY BIEN! Ya puedes cobrar en fiestas familiares.';
+      if (score >= 6.5) return '😎 ¡BUENA VIBRA! Faltó aire en el coro, pero sobró actitud.';
+      return '🎤 ¡VALIENTE PARTICIPACIÓN! El talento es opcional cuando hay tanto sentimiento.';
+    }
+
+    function addToQueue() {
+      const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
+      const url = document.getElementById('urlInput').value.trim();
+      const id = extractVideoID(url);
+      if (!id) {
+        alert('Pega primero un enlace válido de YouTube para agregarlo a la cola.');
+        return;
+      }
+      queue.push({ singer, videoId: id, url });
+      localStorage.setItem('karaoke_queue', JSON.stringify(queue));
+      document.getElementById('urlInput').value = '';
+      renderQueue();
+    }
+
+    function playNextInQueue() {
+      if (queue.length === 0) {
+        alert('No hay canciones en la cola.');
+        return;
+      }
+      const next = queue.shift();
+      localStorage.setItem('karaoke_queue', JSON.stringify(queue));
+      renderQueue();
+      document.getElementById('singerInput').value = next.singer;
+      document.getElementById('urlInput').value = next.url;
+      resetMetrics();
+      scoredCurrentSong = false;
+      player.loadVideoById(next.videoId);
+    }
+
+    function removeFromQueue(idx) {
+      queue.splice(idx, 1);
+      localStorage.setItem('karaoke_queue', JSON.stringify(queue));
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const list = document.getElementById('queueList');
+      document.getElementById('queueCount').innerText = queue.length;
+      if (queue.length === 0) {
+        list.innerHTML = '<li class="item-sub" style="text-align:center; padding:12px;">La cola está vacía.</li>';
+        return;
+      }
+      list.innerHTML = queue.map((item, i) => `
+        <li class="list-item">
+          <div class="item-meta">
+            <span class="item-title">${i + 1}. ${item.singer}</span>
+            <span class="item-sub">ID: ${item.videoId}</span>
+          </div>
+          <button class="btn-danger" onclick="removeFromQueue(${i})">✕</button>
+        </li>
+      `).join('');
+    }
+
+    function renderRanking() {
+      const list = document.getElementById('rankingList');
+      if (rankings.length === 0) {
+        list.innerHTML = '<li class="item-sub" style="text-align:center; padding:12px;">Aún no hay calificaciones.</li>';
+        return;
+      }
+      list.innerHTML = rankings.map((r, i) => `
+        <li class="list-item">
+          <span class="item-title">${i === 0 ? '👑' : '#' + (i + 1)} ${r.singer}</span>
+          <span class="score-pill">${r.score.toFixed(1)}</span>
+        </li>
+      `).join('');
+    }
+
+    function clearRanking() {
+      if (!confirm('¿Borrar toda la tabla de posiciones?')) return;
+      rankings = [];
+      localStorage.removeItem('karaoke_rankings');
+      renderRanking();
+    }
+
+    function closeModal() {
+      document.getElementById('scoreModal').style.display = 'none';
+    }
+
+    function closeModalAndNext() {
+      closeModal();
+      if (queue.length > 0) playNextInQueue();
+    }
+
+    function playFanfare(score) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = score >= 8.0 ? [523.25, 659.25, 783.99, 1046.50] : [440, 493.88, 523.25];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.13);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime + i * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.13 + 0.5);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.13);
+        osc.stop(audioCtx.currentTime + i * 0.13 + 0.5);
+      });
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 8 + Math.random() * 6,
+        h: 6 + Math.random() * 6,
+        color: ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#a855f7'][Math.floor(Math.random() * 5)],
+        vy: 3 + Math.random() * 4,
+        vx: -2 + Math.random() * 4
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx; p.y += p.vy;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+        });
+        if (++frames < 140) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+  </script>
+</body>
+</html>
