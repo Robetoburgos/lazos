@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Karaoke Night Live — Edición Definitiva</title>
+  <title>Karaoke Night Live — LazoLinking</title>
   <style>
     :root {
       --bg: #090d16;
@@ -23,30 +23,35 @@
       color: var(--text); min-height: 100vh; padding: 16px;
     }
     header {
-      max-width: 1280px; margin: 0 auto 16px;
+      max-width: 1320px; margin: 0 auto 16px;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
     header h1 {
-      margin: 0; font-size: 1.7rem; letter-spacing: 0.5px;
+      margin: 0; font-size: 1.65rem; letter-spacing: 0.5px;
       background: linear-gradient(90deg, #60a5fa, #f59e0b);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .mic-selector {
-      display: flex; align-items: center; gap: 8px; background: var(--panel);
-      padding: 6px 12px; border-radius: 10px; border: 1px solid #283554;
+    .audio-bar {
+      display: flex; align-items: center; gap: 10px; background: var(--panel);
+      padding: 8px 14px; border-radius: 12px; border: 1px solid #283554; flex-wrap: wrap;
     }
-    select, input {
+    .monitor-box {
+      display: flex; align-items: center; gap: 6px; background: var(--bg);
+      padding: 5px 10px; border-radius: 8px; border: 1px solid #2e3c5e;
+    }
+    select, input[type="text"] {
       background: var(--bg); color: var(--text); border: 1px solid #2e3c5e;
       padding: 10px 12px; border-radius: 10px; font-size: 0.95rem; outline: none;
     }
-    select:focus, input:focus { border-color: var(--primary); }
-    button {
-      padding: 10px 16px; border: none; border-radius: 10px; font-weight: 700;
-      cursor: pointer; font-size: 0.92rem; transition: transform 0.1s, filter 0.2s;
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+    button, .file-label {
+      padding: 10px 14px; border: none; border-radius: 10px; font-weight: 700;
+      cursor: pointer; font-size: 0.9rem; transition: transform 0.1s, filter 0.2s;
+      display: inline-flex; align-items: center; gap: 6px;
     }
-    button:hover { filter: brightness(1.1); }
+    button:hover, .file-label:hover { filter: brightness(1.1); }
     button:active { transform: scale(0.97); }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-success { background: var(--success); color: #06281e; }
@@ -55,22 +60,67 @@
     .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; padding: 6px 10px; font-size: 0.8rem; }
 
     .layout {
-      max-width: 1280px; margin: 0 auto;
+      max-width: 1320px; margin: 0 auto;
       display: grid; grid-template-columns: 2.1fr 1fr; gap: 18px;
     }
     .card {
       background: var(--panel); border-radius: 16px; padding: 18px;
       border: 1px solid #222f4d; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
     }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .row input { flex: 1; min-width: 160px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+
+    /* Input con botón X integrado */
+    .input-clear-wrap {
+      position: relative; flex: 2; min-width: 220px; display: flex; align-items: center;
+    }
+    .input-clear-wrap input {
+      width: 100%; padding-right: 36px;
+    }
+    .clear-btn {
+      position: absolute; right: 8px; background: #283554; color: #cbd5e1;
+      border: none; width: 24px; height: 24px; border-radius: 50%;
+      padding: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; cursor: pointer;
+    }
+    .clear-btn:hover { background: var(--danger); color: white; }
+
+    /* Panel de resultados de búsqueda integrada */
+    .search-drawer {
+      display: none; background: var(--bg); border: 1px solid #2e3c5e;
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .search-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-size: 0.9rem; color: var(--accent); font-weight: 700;
+    }
+    .search-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px; max-height: 290px; overflow-y: auto;
+    }
+    .yt-card {
+      background: var(--panel); border: 1px solid #222f4d; border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .yt-card img { width: 100%; height: 115px; object-fit: cover; background: #000; }
+    .yt-card-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: space-between; }
+    .yt-card-title {
+      font-size: 0.83rem; font-weight: 600; line-height: 1.25;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .yt-card-actions { display: flex; gap: 6px; }
+    .yt-card-actions button { flex: 1; padding: 6px 8px; font-size: 0.78rem; justify-content: center; }
 
     .video-box {
       position: relative; padding-bottom: 56.25%; height: 0;
       background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #283554;
     }
-    .video-box iframe, #player {
+    .video-box iframe, .video-box video, #player {
       position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    }
+    .external-banner {
+      display: none; position: absolute; inset: 0; background: rgba(9, 13, 22, 0.94);
+      flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 24px; z-index: 10; gap: 14px;
     }
 
     .meter-panel {
@@ -78,10 +128,10 @@
     }
     .meter-header {
       display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.9rem; margin-bottom: 8px;
+      font-size: 0.9rem; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;
     }
     .badge-live {
-      padding: 3px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 700;
+      padding: 4px 12px; border-radius: 99px; font-size: 0.8rem; font-weight: 700;
       background: #334155; color: #cbd5e1;
     }
     .badge-live.active { background: rgba(16,185,129,0.2); color: #34d399; }
@@ -100,7 +150,7 @@
       display: flex; justify-content: space-between; align-items: center;
       margin: 0 0 12px; font-size: 1.1rem;
     }
-    .list { list-style: none; padding: 0; margin: 0; max-height: 250px; overflow-y: auto; }
+    .list { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
     .list-item {
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       background: var(--bg); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
@@ -134,7 +184,7 @@
     .modal-phrase { font-size: 1.15rem; line-height: 1.45; margin-bottom: 24px; color: #f1f5f9; }
     #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
 
-    @media (max-width: 900px) {
+    @media (max-width: 960px) {
       .layout { grid-template-columns: 1fr; }
     }
   </style>
@@ -145,32 +195,69 @@
 
   <header>
     <h1>🎤 KARAOKE NIGHT LIVE</h1>
-    <div class="mic-selector">
-      <span style="font-size:0.85rem; color:var(--muted);">🎙️ Micrófono:</span>
-      <select id="micSelect" onchange="switchMic()">
-        <option value="">Predeterminado del sistema</option>
+    <div class="audio-bar">
+      <select id="micSelect" onchange="switchMic()" title="Seleccionar micrófono">
+        <option value="">🎙️ Micrófono predeterminado</option>
       </select>
+
+      <!-- Control de salida de voz en altavoces (Monitor) -->
+      <div class="monitor-box" title="Escuchar tu voz en los altavoces en vivo">
+        <button id="monitorToggleBtn" class="btn-ghost" style="padding:5px 10px; font-size:0.82rem;" onclick="toggleVoiceMonitor()">
+          🔇 Voz en Bocinas: OFF
+        </button>
+        <input type="range" id="monitorVolume" min="0" max="2.5" step="0.1" value="1.2"
+               style="width:75px; accent-color:#10b981;" oninput="updateMonitorGain()" />
+      </div>
+
       <button class="btn-success" onclick="calibrateMic()">Calibrar (2s)</button>
+      <button class="btn-primary" id="manualListenBtn" onclick="toggleManualListen()">🎙️ Escuchar</button>
     </div>
   </header>
 
   <main class="layout">
     <section class="card">
       <div class="row">
-        <input type="text" id="singerInput" placeholder="Nombre del cantante actual..." value="Participante 1" />
-        <input type="text" id="urlInput" placeholder="Pega enlace de YouTube Karaoke o busca título..." />
-        <button class="btn-primary" onclick="playNow()">▶ Cantar Ya</button>
-        <button class="btn-ghost" onclick="addToQueue()" title="Agregar a la lista de espera">+ Cola</button>
-        <button class="btn-ghost" onclick="searchYouTube()" title="Buscar karaoke en YouTube">🔍</button>
+        <input type="text" id="singerInput" style="flex:1; min-width:140px;" placeholder="Cantante..." value="Participante 1" />
+
+        <!-- Campo de búsqueda / enlace con botón X -->
+        <div class="input-clear-wrap">
+          <input type="text" id="urlInput" placeholder="Busca canción karaoke o pega enlace YouTube..."
+                 onkeydown="if(event.key==='Enter') handleSearchOrPlay()" />
+          <button type="button" class="clear-btn" onclick="clearSongInput()" title="Borrar texto">✕</button>
+        </div>
+
+        <button class="btn-primary" onclick="searchKaraokeInApp()">🔍 Buscar Karaoke</button>
+        <button class="btn-success" onclick="playNow()">▶ Cargar URL</button>
+        <button class="btn-ghost" onclick="addToQueue()" title="Agregar enlace a la cola">+ Cola</button>
+        <label class="file-label btn-ghost" title="Cargar video MP4 local">
+          📁 MP4
+          <input type="file" accept="video/*" style="display:none;" onchange="loadLocalVideo(event)" />
+        </label>
+      </div>
+
+      <!-- Resultados de búsqueda exclusiva de Karaoke -->
+      <div class="search-drawer" id="searchDrawer">
+        <div class="search-header">
+          <span id="searchStatus">🎤 Resultados de Karaoke</span>
+          <button class="btn-danger" onclick="closeSearchDrawer()">✕ Cerrar búsqueda</button>
+        </div>
+        <div class="search-grid" id="searchResultsGrid"></div>
       </div>
 
       <div class="video-box">
-        <iframe id="player"
-          src="https://www.youtube.com/embed/fJ9rUzIMcZQ?enablejsapi=1&rel=0&playsinline=1"
-          referrerpolicy="strict-origin-when-cross-origin"
-          allow="autoplay; encrypted-media"
-          allowfullscreen>
-        </iframe>
+        <div id="player"></div>
+        <video id="localVideo" controls style="display:none;"></video>
+
+        <div class="external-banner" id="externalBanner">
+          <div style="font-size:1.2rem; font-weight:700; color:#fbbf24;">⚠️ Este video tiene bloqueo de inserción en YouTube</div>
+          <div style="font-size:0.92rem; color:#cbd5e1; max-width:420px;">
+            Ábrelo en ventana externa de YouTube y deja esta pantalla escuchando el micrófono para calificar al final.
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-primary" onclick="openExternalYouTube()">📺 Abrir en YouTube y Escuchar</button>
+            <button class="btn-ghost" onclick="hideExternalBanner()">Ocultar</button>
+          </div>
+        </div>
       </div>
 
       <div class="meter-panel">
@@ -185,7 +272,7 @@
           <div class="bar-fill" id="energyBar"></div>
         </div>
         <div class="status-line" id="statusText">
-          Tip: Abre siempre desde <strong>http://localhost:8000/index.html</strong> y haz clic en <strong>Calibrar (2s)</strong> antes de cantar.
+          Tip: Activa <strong>Voz en Bocinas: ON</strong> arriba si quieres escucharte en los altavoces mientras cantas.
         </div>
       </div>
     </section>
@@ -197,7 +284,7 @@
           <button class="btn-primary" style="padding:6px 12px; font-size:0.82rem;" onclick="playNextInQueue()">Siguiente ▶</button>
         </div>
         <ul class="list" id="queueList">
-          <li class="item-sub" style="text-align:center; padding:12px;">La cola está vacía. Usa "+ Cola" para anotar turnos.</li>
+          <li class="item-sub" style="text-align:center; padding:12px;">La cola está vacía.</li>
         </ul>
       </div>
 
@@ -228,8 +315,11 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     let player;
-    let audioCtx, analyser, micSource, dataArray, currentStream;
+    let currentVideoId = 'aqz-KE-bpKQ';
+    let audioCtx, analyser, micSource, monitorGainNode, dataArray, currentStream;
     let isListening = false;
+    let isMonitorOn = false;
+    let forceScoringActive = false;
     let noiseFloor = 0.015;
 
     let totalFrames = 0;
@@ -242,18 +332,133 @@
     let queue = JSON.parse(localStorage.getItem('karaoke_queue') || '[]');
     let rankings = JSON.parse(localStorage.getItem('karaoke_rankings') || '[]');
 
+    const localVideoEl = document.getElementById('localVideo');
+    localVideoEl.addEventListener('play', () => startScoringSession());
+    localVideoEl.addEventListener('ended', () => { if (!scoredCurrentSong) finishAndScore(); });
+
     renderQueue();
     renderRanking();
 
-    if (window.location.protocol === 'file:') {
-      document.getElementById('statusText').innerHTML =
-        '🚨 <strong>Atención:</strong> Abriste el archivo con doble clic (<code>file:///</code>). YouTube dará <strong>Error 153</strong>. Ábrelo desde <code>http://localhost:8000/index.html</code>.';
+    // 1. Limpiar campo de canción con botón X
+    function clearSongInput() {
+      const input = document.getElementById('urlInput');
+      input.value = '';
+      input.focus();
     }
 
+    function handleSearchOrPlay() {
+      const val = document.getElementById('urlInput').value.trim();
+      if (!val) return;
+      if (extractVideoID(val)) playNow();
+      else searchKaraokeInApp();
+    }
+
+    // 2. Buscador exclusivo de Karaokes integrado
+    async function searchKaraokeInApp() {
+      const rawQuery = document.getElementById('urlInput').value.trim();
+      if (!rawQuery) {
+        alert('Escribe el nombre de una canción o artista para buscar su karaoke.');
+        return;
+      }
+
+      // Asegura que siempre busque versión karaoke
+      const query = /karaoke/i.test(rawQuery) ? rawQuery : `${rawQuery} karaoke`;
+      const drawer = document.getElementById('searchDrawer');
+      const grid = document.getElementById('searchResultsGrid');
+      const status = document.getElementById('searchStatus');
+
+      drawer.style.display = 'block';
+      status.innerText = `🔎 Buscando karaokes para "${rawQuery}"...`;
+      grid.innerHTML = '<div class="item-sub" style="padding:12px;">Cargando pistas disponibles...</div>';
+
+      // Lista de APIs públicas compatibles sin clave para búsqueda de YouTube
+      const endpoints = [
+        `https://pipedapi.kavin.rocks/search?q=${encodeURIComponent(query)}&filter=videos`,
+        `https://pipedapi.adminforge.de/search?q=${encodeURIComponent(query)}&filter=videos`,
+        `https://inv.nadeko.net/api/v1/search?q=${encodeURIComponent(query)}&type=video`
+      ];
+
+      let results = [];
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const items = Array.isArray(data) ? data : (data.items || []);
+          results = items
+            .map(item => {
+              const id = item.videoId || (item.url ? item.url.split('v=')[1]?.split('&')[0] : null);
+              const thumb = item.thumbnail || (item.videoThumbnails && item.videoThumbnails[0]?.url) || `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+              return { id, title: item.title, thumb };
+            })
+            .filter(v => v.id && v.id.length === 11)
+            .slice(0, 8);
+          if (results.length > 0) break;
+        } catch (_) {}
+      }
+
+      if (results.length === 0) {
+        status.innerHTML = `⚠️ No se pudo obtener vista previa directa. <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(query)}" target="_blank" style="color:#60a5fa;">Abrir búsqueda en YouTube ↗</a>`;
+        grid.innerHTML = '';
+        return;
+      }
+
+      status.innerText = `🎤 Selecciona tu pista de Karaoke (${results.length} encontradas):`;
+      grid.innerHTML = results.map(v => {
+        const safeTitle = v.title.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        return `
+          <div class="yt-card">
+            <img src="${v.thumb}" alt="Miniatura" loading="lazy" />
+            <div class="yt-card-body">
+              <div class="yt-card-title" title="${safeTitle}">${v.title}</div>
+              <div class="yt-card-actions">
+                <button class="btn-primary" onclick="selectSearchedVideo('${v.id}', '${safeTitle}')">▶ Cantar</button>
+                <button class="btn-ghost" onclick="queueSearchedVideo('${v.id}', '${safeTitle}')">+ Cola</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectSearchedVideo(videoId, title) {
+      document.getElementById('urlInput').value = `https://www.youtube.com/watch?v=${videoId}`;
+      closeSearchDrawer();
+      playVideoById(videoId, title);
+    }
+
+    function queueSearchedVideo(videoId, title) {
+      const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
+      queue.push({ singer, videoId, title, url: `https://www.youtube.com/watch?v=${videoId}` });
+      localStorage.setItem('karaoke_queue', JSON.stringify(queue));
+      renderQueue();
+      document.getElementById('statusText').innerText = `✅ Agregado a la cola: ${title} (${singer})`;
+    }
+
+    function closeSearchDrawer() {
+      document.getElementById('searchDrawer').style.display = 'none';
+    }
+
+    // 3. Reproductor YouTube
     function onYouTubeIframeAPIReady() {
+      const origin = window.location.origin && window.location.origin !== 'null'
+        ? window.location.origin
+        : undefined;
+
       player = new YT.Player('player', {
+        videoId: currentVideoId,
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: origin
+        },
         events: {
-          onReady: () => loadMicDevices(),
+          onReady: (e) => {
+            const iframe = e.target.getIframe();
+            iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+            loadMicDevices();
+          },
           onStateChange: onPlayerStateChange,
           onError: onPlayerError
         }
@@ -262,9 +467,21 @@
 
     function onPlayerError(event) {
       if ([101, 150, 153].includes(event.data)) {
+        document.getElementById('externalBanner').style.display = 'flex';
         document.getElementById('statusText').innerHTML =
-          '⚠️ <strong>Error ' + event.data + ':</strong> Este video bloquea reproducción externa o falta servidor HTTP (<code>localhost</code>). Prueba con otra pista karaoke de YouTube.';
+          '⚠️ Video restringido por YouTube. Usa el botón azul del centro para abrirlo en ventana externa.';
       }
+    }
+
+    function hideExternalBanner() {
+      document.getElementById('externalBanner').style.display = 'none';
+    }
+
+    function openExternalYouTube() {
+      const url = document.getElementById('urlInput').value.trim();
+      const id = extractVideoID(url) || currentVideoId;
+      window.open(`https://www.youtube.com/watch?v=${id}`, 'YouTubeKaraoke', 'width=960,height=600');
+      startScoringSession();
     }
 
     function extractVideoID(input) {
@@ -275,35 +492,99 @@
       return null;
     }
 
-    function searchYouTube() {
-      const q = document.getElementById('urlInput').value.trim() || 'karaoke español';
-      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' karaoke')}`, '_blank');
-    }
-
     function playNow() {
       const url = document.getElementById('urlInput').value;
       const id = extractVideoID(url);
       if (!id) {
-        alert('Pega un enlace válido de YouTube (o usa el botón 🔍 para buscar uno y copiar su enlace).');
+        searchKaraokeInApp();
         return;
       }
+      playVideoById(id, 'Pista seleccionada');
+    }
+
+    function playVideoById(id, label) {
+      currentVideoId = id;
+      hideExternalBanner();
+      localVideoEl.pause();
+      localVideoEl.style.display = 'none';
+      document.getElementById('player').style.display = 'block';
+
       resetMetrics();
       scoredCurrentSong = false;
       player.loadVideoById(id);
-      document.getElementById('statusText').innerText = '🎶 Reproduciendo... ¡Canta con todo!';
+      document.getElementById('statusText').innerText = `🎶 Reproduciendo: ${label}`;
+    }
+
+    function loadLocalVideo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      hideExternalBanner();
+      if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
+      document.getElementById('player').style.display = 'none';
+      localVideoEl.style.display = 'block';
+      localVideoEl.src = URL.createObjectURL(file);
+      localVideoEl.play();
+      document.getElementById('statusText').innerText = `🎬 Video local: ${file.name}`;
     }
 
     function onPlayerStateChange(event) {
       if (event.data === YT.PlayerState.PLAYING) {
-        if (!isListening) initAudio();
-        document.getElementById('micBadge').innerText = '🎙️ Escuchando en vivo';
-        document.getElementById('micBadge').classList.add('active');
+        hideExternalBanner();
+        startScoringSession();
       } else if (event.data === YT.PlayerState.ENDED && !scoredCurrentSong) {
         finishAndScore();
+      }
+    }
+
+    // 4. Audio, Micrófono Inalámbrico y Salida a Altavoces (Retorno de Voz)
+    async function startScoringSession() {
+      if (!isListening) await initAudio();
+      forceScoringActive = true;
+      scoredCurrentSong = false;
+      document.getElementById('micBadge').innerText = '🎙️ Escuchando en vivo';
+      document.getElementById('micBadge').classList.add('active');
+      document.getElementById('manualListenBtn').innerText = '⏸️ Pausar';
+    }
+
+    async function toggleManualListen() {
+      if (!forceScoringActive) {
+        resetMetrics();
+        await startScoringSession();
       } else {
+        forceScoringActive = false;
         document.getElementById('micBadge').innerText = 'En pausa';
         document.getElementById('micBadge').classList.remove('active');
+        document.getElementById('manualListenBtn').innerText = '🎙️ Escuchar';
       }
+    }
+
+    async function toggleVoiceMonitor() {
+      if (!isListening) await initAudio();
+      if (!monitorGainNode || !audioCtx) return;
+
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      isMonitorOn = !isMonitorOn;
+      const btn = document.getElementById('monitorToggleBtn');
+      const vol = parseFloat(document.getElementById('monitorVolume').value);
+
+      if (isMonitorOn) {
+        monitorGainNode.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.02);
+        btn.innerText = '🔊 Voz en Bocinas: ON';
+        btn.className = 'btn-success';
+        document.getElementById('statusText').innerText =
+          '🔊 Retorno de voz activado en altavoces. Si escuchas eco/pitido, baja el deslizador o aleja el micrófono de la bocina.';
+      } else {
+        monitorGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        btn.innerText = '🔇 Voz en Bocinas: OFF';
+        btn.className = 'btn-ghost';
+      }
+    }
+
+    function updateMonitorGain() {
+      if (!monitorGainNode || !audioCtx || !isMonitorOn) return;
+      const vol = parseFloat(document.getElementById('monitorVolume').value);
+      monitorGainNode.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.02);
     }
 
     async function loadMicDevices() {
@@ -312,7 +593,7 @@
         const devices = await navigator.mediaDevices.enumerateDevices();
         const select = document.getElementById('micSelect');
         const currentVal = select.value;
-        select.innerHTML = '<option value="">Predeterminado del sistema</option>';
+        select.innerHTML = '<option value="">🎙️ Micrófono predeterminado</option>';
         devices.filter(d => d.kind === 'audioinput').forEach((d, idx) => {
           const opt = document.createElement('option');
           opt.value = d.deviceId;
@@ -339,31 +620,41 @@
         const constraints = {
           audio: {
             deviceId: deviceId ? { exact: deviceId } : undefined,
-            echoCancellation: true,
+            echoCancellation: false, // Evita voz metálica al salir por altavoces
             noiseSuppression: true,
             autoGainControl: false
           }
         };
         currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+
+        micSource = audioCtx.createMediaStreamSource(currentStream);
+
+        // Rama 1: Analizador para calificación
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 2048;
-        micSource = audioCtx.createMediaStreamSource(currentStream);
         micSource.connect(analyser);
+
+        // Rama 2: Salida directa hacia las bocinas (Monitor de voz con ganancia)
+        monitorGainNode = audioCtx.createGain();
+        monitorGainNode.gain.value = isMonitorOn ? parseFloat(document.getElementById('monitorVolume').value) : 0;
+        micSource.connect(monitorGainNode);
+        monitorGainNode.connect(audioCtx.destination);
+
         dataArray = new Float32Array(analyser.fftSize);
         isListening = true;
         loadMicDevices();
         analyzeLoop();
       } catch (err) {
         document.getElementById('statusText').innerHTML =
-          '⚠️ <strong>No se detectó micrófono.</strong> Verifica permisos del navegador o abre en servidor local / HTTPS.';
+          '⚠️ <strong>Permiso de micrófono requerido.</strong> Actívalo en el navegador.';
       }
     }
 
     async function calibrateMic() {
       await initAudio();
       if (!analyser) return;
-      document.getElementById('statusText').innerText = '🤫 Calibrando ruido de sala (2 segundos)...';
+      document.getElementById('statusText').innerText = '🤫 Calibrando ruido ambiente (2 segundos)...';
       const samples = [];
       const timer = setInterval(() => {
         analyser.getFloatTimeDomainData(dataArray);
@@ -375,7 +666,7 @@
         const avg = samples.reduce((a, b) => a + b, 0) / (samples.length || 1);
         noiseFloor = Math.max(0.012, avg * 1.4);
         resetMetrics();
-        document.getElementById('statusText').innerText = '✅ Micrófono calibrado y listo para cantar.';
+        document.getElementById('statusText').innerText = '✅ Micrófono calibrado y listo.';
       }, 2000);
     }
 
@@ -391,7 +682,10 @@
       if (!isListening) return;
       requestAnimationFrame(analyzeLoop);
 
-      if (!player || typeof player.getPlayerState !== 'function' || player.getPlayerState() !== YT.PlayerState.PLAYING) {
+      const ytPlaying = player && typeof player.getPlayerState === 'function' && player.getPlayerState() === YT.PlayerState.PLAYING;
+      const localPlaying = !localVideoEl.paused && !localVideoEl.ended;
+
+      if (!ytPlaying && !localPlaying && !forceScoringActive) {
         return;
       }
 
@@ -443,7 +737,13 @@
 
     function finishAndScore() {
       scoredCurrentSong = true;
+      forceScoringActive = false;
+      document.getElementById('micBadge').innerText = 'En espera';
+      document.getElementById('micBadge').classList.remove('active');
+      document.getElementById('manualListenBtn').innerText = '🎙️ Escuchar';
+
       if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
+      if (!localVideoEl.paused) localVideoEl.pause();
 
       const participation = totalFrames > 0 ? activeFrames / totalFrames : 0;
       const avgEnergy = activeFrames > 0 ? energySum / activeFrames : 0;
@@ -487,12 +787,12 @@
       const url = document.getElementById('urlInput').value.trim();
       const id = extractVideoID(url);
       if (!id) {
-        alert('Pega primero un enlace válido de YouTube para agregarlo a la cola.');
+        alert('Usa "🔍 Buscar Karaoke" o pega un enlace válido de YouTube.');
         return;
       }
-      queue.push({ singer, videoId: id, url });
+      queue.push({ singer, videoId: id, title: `Video ${id}`, url });
       localStorage.setItem('karaoke_queue', JSON.stringify(queue));
-      document.getElementById('urlInput').value = '';
+      clearSongInput();
       renderQueue();
     }
 
@@ -506,9 +806,7 @@
       renderQueue();
       document.getElementById('singerInput').value = next.singer;
       document.getElementById('urlInput').value = next.url;
-      resetMetrics();
-      scoredCurrentSong = false;
-      player.loadVideoById(next.videoId);
+      playVideoById(next.videoId, next.title || next.videoId);
     }
 
     function removeFromQueue(idx) {
@@ -528,7 +826,7 @@
         <li class="list-item">
           <div class="item-meta">
             <span class="item-title">${i + 1}. ${item.singer}</span>
-            <span class="item-sub">ID: ${item.videoId}</span>
+            <span class="item-sub">${item.title || item.videoId}</span>
           </div>
           <button class="btn-danger" onclick="removeFromQueue(${i})">✕</button>
         </li>
