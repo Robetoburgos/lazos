@@ -298,9 +298,9 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     // =========================================================================
-    // CONFIGURACIÓN: Pega aquí tu API Key de YouTube Data API v3
+    // CONFIGURACIÓN: API Key de YouTube Data API v3 y endpoint PHP
     // =========================================================================
-    const YOUTUBE_API_KEY = 'PEGA_AQUI_TU_API_KEY_DE_YOUTUBE';
+    const YOUTUBE_API_KEY = 'AIzaSyDOhp0kQx_BbN3ybH5Mf7H4GMGIrHGUPJA';
     const API_ENDPOINT = './api.php';
     // =========================================================================
 
@@ -408,12 +408,6 @@
       status.innerText = `🔎 Buscando "${query}"...`;
       grid.innerHTML = '<div class="item-sub" style="padding:12px;">Cargando resultados...</div>';
 
-      if (YOUTUBE_API_KEY.includes('PEGA_AQUI')) {
-        status.innerHTML = '⚠️ Falta configurar <code>YOUTUBE_API_KEY</code> en <code>index.html</code> para buscar directamente aquí.';
-        grid.innerHTML = '';
-        return;
-      }
-
       try {
         const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&q=${encodeURIComponent(query)}&key=${YOUTUBE_API_KEY}`;
         const res = await fetch(apiUrl);
@@ -445,7 +439,7 @@
           `;
         }).join('');
       } catch (e) {
-        status.innerText = 'Error al consultar la búsqueda. Verifica tu API Key.';
+        status.innerText = 'Error al consultar la búsqueda. Verifica tu conexión o restricciones de la API Key.';
         grid.innerHTML = '';
       }
     }
