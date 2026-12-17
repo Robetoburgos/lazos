@@ -136,7 +136,7 @@
         <div class="bar-track">
           <div class="bar-fill" id="energyBar"></div>
         </div>
-        <div class="status-line" id="statusText">Sala sincronizada en tiempo real mediante PHP/JSON local en lazolinking.com/karaoke.</div>
+        <div class="status-line" id="statusText">Sala sincronizada en tiempo real mediante Cloudflare en lazolinking.com/karaoke.</div>
       </div>
     </section>
 
@@ -177,9 +177,9 @@
 
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
-    // CONFIGURACIÓN: API Key de YouTube Data API v3 y endpoint PHP
+    // CONFIGURACIÓN: API Key de YouTube Data API v3 y endpoint del Worker
     const YOUTUBE_API_KEY = 'AIzaSyDOhp0kQx_BbN3ybH5Mf7H4GMGIrHGUPJA';
-    const API_ENDPOINT = './api.php';
+    const API_ENDPOINT = '/karaoke/api';
 
     let player;
     let playerReady = false;
@@ -231,7 +231,7 @@
       return new DOMParser().parseFromString(text, 'text/html').documentElement.textContent;
     }
 
-    // 1. Sincronización con api.php
+    // 1. Sincronización con el Worker
     async function syncFromServer() {
       const badge = document.getElementById('syncBadge');
       try {
@@ -245,7 +245,7 @@
         badge.innerText = '🟢 Conectado a LazoLinking Server';
         badge.style.color = '#34d399';
       } catch (_) {
-        badge.innerText = '🟡 Reintentando conexión con api.php...';
+        badge.innerText = '🟡 Reintentando conexión con el servidor...';
         badge.style.color = '#fbbf24';
       }
     }
@@ -266,7 +266,7 @@
       } catch (_) {}
     }
 
-    setInterval(syncFromServer, 2000);
+    setInterval(syncFromServer, 5000);
     syncFromServer();
 
     // 2. Buscador (YouTube Data API v3)
@@ -637,7 +637,7 @@
       return '🎤 ¡VALIENTE PARTICIPACIÓN! El talento es opcional cuando hay tanto sentimiento.';
     }
 
-    // 5. Cola compartida vía api.php
+    // 5. Cola compartida
     async function addToQueue() {
       const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
       const url = document.getElementById('urlInput').value.trim();
