@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Karaoke Night Live — LazoLinking</title>
+  <title>Noche de Karaoke — LazoLinking</title>
   <style>
     :root { --bg:#090d16; --panel:#131b2e; --panel-light:#1c2742; --primary:#3b82f6; --accent:#f59e0b; --success:#10b981; --danger:#ef4444; --text:#f8fafc; --muted:#94a3b8; }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -44,6 +44,11 @@
 
     .video-box { position:relative; padding-bottom:56.25%; height:0; background:#000; border-radius:12px; overflow:hidden; border:1px solid #283554; }
     .video-box iframe, #player { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    body.video-max { overflow:hidden; }
+    body.video-max .video-box { position:fixed; inset:0; width:100vw; height:100vh; padding-bottom:0; border:0; border-radius:0; z-index:900; }
+    .exit-max-btn { display:none; position:absolute; top:14px; right:14px; z-index:5; background:rgba(0,0,0,0.55); color:#fff; padding:8px 14px; font-size:0.85rem; opacity:0.35; }
+    .exit-max-btn:hover { opacity:1; }
+    body.video-max .exit-max-btn { display:inline-flex; }
 
     .meter-panel { margin-top:14px; background:var(--panel-light); padding:14px; border-radius:12px; }
     .meter-header { display:flex; justify-content:space-between; align-items:center; font-size:0.9rem; margin-bottom:8px; flex-wrap:wrap; gap:8px; }
@@ -81,7 +86,7 @@
 
   <header>
     <div>
-      <h1>🎤 KARAOKE NIGHT LIVE</h1>
+      <h1>🎤 NOCHE DE KARAOKE</h1>
       <span id="syncBadge" style="font-size:0.8rem; color:#34d399;">🟢 Conectado a LazoLinking Server</span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -123,6 +128,7 @@
 
       <div class="video-box">
         <div id="player"></div>
+        <button type="button" class="exit-max-btn" onclick="exitMaximizedManually()">✕ Salir de pantalla completa</button>
       </div>
 
       <div class="meter-panel">
@@ -201,6 +207,12 @@
     let rankings = [];
     let lastResults = [];
     let isGuestMode = false;
+    let videoMaximized = false;
+    let manualExit = false;
+    let maxTimer = null;
+    let restoreTimer = null;
+    const MAXIMIZE_AFTER_MS = 15000;
+    const RESTORE_AFTER_END_MS = 2000;
 
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
       setGuestMode(true);
@@ -219,6 +231,7 @@
       document.getElementById('playNowBtn').style.display = active ? 'none' : 'inline-flex';
       document.getElementById('nextQueueBtn').style.display = active ? 'none' : 'inline-flex';
       if (active && player && playerReady) player.pauseVideo();
+      if (active) restoreVideo();
       createPlayer();
       renderQueue();
     }
@@ -409,6 +422,8 @@
     }
 
     function playVideoById(id, label) {
+      manualExit = false;
+      restoreVideo();
       currentVideoId = id;
       resetMetrics();
       scoredCurrentSong = false;
@@ -419,11 +434,61 @@
 
     function onPlayerStateChange(event) {
       if (event.data === YT.PlayerState.PLAYING) {
+        scheduleMaximize();
         startScoringSession();
-      } else if (event.data === YT.PlayerState.ENDED && !scoredCurrentSong) {
-        finishAndScore();
+      } else if (event.data === YT.PlayerState.ENDED) {
+        scheduleRestore();
+        if (!scoredCurrentSong) finishAndScore();
+      } else if (event.data === YT.PlayerState.PAUSED) {
+        clearMaxTimer();
       }
     }
+
+    // Pantalla maximizada: a los 15 s de reproducción y se regresa 2 s después de terminar
+    function clearMaxTimer() {
+      clearTimeout(maxTimer);
+      maxTimer = null;
+    }
+
+    function scheduleMaximize() {
+      if (videoMaximized || manualExit || maxTimer) return;
+      maxTimer = setTimeout(() => {
+        maxTimer = null;
+        if (playerReady && player.getPlayerState() === YT.PlayerState.PLAYING) maximizeVideo();
+      }, MAXIMIZE_AFTER_MS);
+    }
+
+    function maximizeVideo() {
+      if (videoMaximized) return;
+      videoMaximized = true;
+      document.body.classList.add('video-max');
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+    }
+
+    function scheduleRestore() {
+      clearMaxTimer();
+      clearTimeout(restoreTimer);
+      restoreTimer = setTimeout(restoreVideo, RESTORE_AFTER_END_MS);
+    }
+
+    function restoreVideo() {
+      clearMaxTimer();
+      clearTimeout(restoreTimer);
+      restoreTimer = null;
+      videoMaximized = false;
+      document.body.classList.remove('video-max');
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+
+    function exitMaximizedManually() {
+      manualExit = true;
+      restoreVideo();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && videoMaximized) exitMaximizedManually();
+    });
 
     // 4. Micrófono y retorno de voz en altavoces
     async function startScoringSession() {
@@ -602,6 +667,7 @@
 
     async function finishAndScore() {
       scoredCurrentSong = true;
+      scheduleRestore();
       forceScoringActive = false;
       document.getElementById('micBadge').innerText = 'En espera';
       document.getElementById('micBadge').classList.remove('active');
