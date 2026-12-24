@@ -4,80 +4,190 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>Noche de Karaoke — LazoLinking</title>
+  <title>Karaoke Night Live — LazoLinking</title>
   <style>
-    :root { --bg:#090d16; --panel:#131b2e; --panel-light:#1c2742; --primary:#3b82f6; --accent:#f59e0b; --success:#10b981; --danger:#ef4444; --text:#f8fafc; --muted:#94a3b8; }
+    :root {
+      --bg: #090d16;
+      --panel: #131b2e;
+      --panel-light: #1c2742;
+      --primary: #3b82f6;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin:0; background: radial-gradient(circle at top, #172038 0%, var(--bg) 70%); color:var(--text); min-height:100vh; padding:16px; }
-    header { max-width:1320px; margin:0 auto 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-    header h1 { margin:0; font-size:1.65rem; letter-spacing:0.5px; background:linear-gradient(90deg,#60a5fa,#f59e0b); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
-    .audio-bar { display:flex; align-items:center; gap:10px; background:var(--panel); padding:8px 14px; border-radius:12px; border:1px solid #283554; flex-wrap:wrap; }
-    .monitor-box { display:flex; align-items:center; gap:6px; background:var(--bg); padding:5px 10px; border-radius:8px; border:1px solid #2e3c5e; }
-    select, input[type="text"] { background:var(--bg); color:var(--text); border:1px solid #2e3c5e; padding:10px 12px; border-radius:10px; font-size:0.95rem; outline:none; }
-    select:focus, input[type="text"]:focus { border-color:var(--primary); }
-    button { padding:10px 14px; border:none; border-radius:10px; font-weight:700; cursor:pointer; font-size:0.9rem; transition:transform 0.1s, filter 0.2s; display:inline-flex; align-items:center; gap:6px; }
-    button:hover { filter:brightness(1.1); }
-    button:active { transform:scale(0.97); }
-    .btn-primary { background:var(--primary); color:#fff; }
-    .btn-success { background:var(--success); color:#06281e; }
-    .btn-accent { background:var(--accent); color:#1f1300; }
-    .btn-ghost { background:var(--panel-light); color:var(--text); }
-    .btn-danger { background:rgba(239,68,68,0.18); color:#fca5a5; padding:6px 10px; font-size:0.8rem; }
+    body {
+      margin: 0; background: radial-gradient(circle at top, #172038 0%, var(--bg) 70%);
+      color: var(--text); min-height: 100vh; padding: 16px;
+    }
+    header {
+      max-width: 1320px; margin: 0 auto 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    header h1 {
+      margin: 0; font-size: 1.65rem; letter-spacing: 0.5px;
+      background: linear-gradient(90deg, #60a5fa, #f59e0b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .audio-bar {
+      display: flex; align-items: center; gap: 8px; background: var(--panel);
+      padding: 8px 12px; border-radius: 12px; border: 1px solid #283554; flex-wrap: wrap;
+    }
+    .monitor-box {
+      display: flex; align-items: center; gap: 6px; background: var(--bg);
+      padding: 5px 10px; border-radius: 8px; border: 1px solid #2e3c5e;
+    }
+    .slider-label {
+      font-size: 0.78rem; color: var(--muted); white-space: nowrap;
+    }
+    select, input[type="text"] {
+      background: var(--bg); color: var(--text); border: 1px solid #2e3c5e;
+      padding: 10px 12px; border-radius: 10px; font-size: 0.95rem; outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+    button {
+      padding: 10px 14px; border: none; border-radius: 10px; font-weight: 700;
+      cursor: pointer; font-size: 0.9rem; transition: transform 0.1s, filter 0.2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #06281e; }
+    .btn-accent { background: var(--accent); color: #1f1300; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-ghost { background: var(--panel-light); color: var(--text); }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; padding: 6px 10px; font-size: 0.8rem; }
 
-    .layout { max-width:1320px; margin:0 auto; display:grid; grid-template-columns:2.1fr 1fr; gap:18px; }
-    .card { background:var(--panel); border-radius:16px; padding:18px; border:1px solid #222f4d; box-shadow:0 12px 30px rgba(0,0,0,0.35); }
-    .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
-    .input-clear-wrap { position:relative; flex:2; min-width:220px; display:flex; align-items:center; }
-    .input-clear-wrap input { width:100%; padding-right:36px; }
-    .clear-btn { position:absolute; right:8px; background:#283554; color:#cbd5e1; border:none; width:24px; height:24px; border-radius:50%; padding:0; display:flex; align-items:center; justify-content:center; font-size:0.8rem; cursor:pointer; }
-    .clear-btn:hover { background:var(--danger); color:white; }
+    .layout {
+      max-width: 1320px; margin: 0 auto;
+      display: grid; grid-template-columns: 2.1fr 1fr; gap: 18px;
+    }
+    .card {
+      background: var(--panel); border-radius: 16px; padding: 18px;
+      border: 1px solid #222f4d; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
 
-    .search-drawer { display:none; background:var(--bg); border:1px solid #2e3c5e; border-radius:12px; padding:12px; margin-bottom:12px; }
-    .search-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:0.9rem; color:var(--accent); font-weight:700; }
-    .search-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px,1fr)); gap:10px; max-height:300px; overflow-y:auto; }
-    .yt-card { background:var(--panel); border:1px solid #222f4d; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
-    .yt-card img { width:100%; height:112px; object-fit:cover; background:#000; }
-    .yt-card-body { padding:8px; display:flex; flex-direction:column; gap:6px; flex:1; justify-content:space-between; }
-    .yt-card-title { font-size:0.83rem; font-weight:600; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    .yt-card-actions { display:flex; gap:6px; }
-    .yt-card-actions button { flex:1; padding:6px 8px; font-size:0.78rem; justify-content:center; }
+    .input-clear-wrap {
+      position: relative; flex: 2; min-width: 220px; display: flex; align-items: center;
+    }
+    .input-clear-wrap input { width: 100%; padding-right: 36px; }
+    .clear-btn {
+      position: absolute; right: 8px; background: #283554; color: #cbd5e1;
+      border: none; width: 24px; height: 24px; border-radius: 50%;
+      padding: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; cursor: pointer;
+    }
+    .clear-btn:hover { background: var(--danger); color: white; }
 
-    .video-box { position:relative; padding-bottom:56.25%; height:0; background:#000; border-radius:12px; overflow:hidden; border:1px solid #283554; }
-    .video-box iframe, #player { position:absolute; inset:0; width:100%; height:100%; border:0; }
-    body.video-max { overflow:hidden; }
-    body.video-max .video-box { position:fixed; inset:0; width:100vw; height:100vh; padding-bottom:0; border:0; border-radius:0; z-index:900; }
-    .exit-max-btn { display:none; position:absolute; top:14px; right:14px; z-index:5; background:rgba(0,0,0,0.55); color:#fff; padding:8px 14px; font-size:0.85rem; opacity:0.35; }
-    .exit-max-btn:hover { opacity:1; }
-    body.video-max .exit-max-btn { display:inline-flex; }
+    .search-drawer {
+      display: none; background: var(--bg); border: 1px solid #2e3c5e;
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+    }
+    .search-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; font-size: 0.9rem; color: var(--accent); font-weight: 700;
+    }
+    .search-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; max-height: 300px; overflow-y: auto;
+    }
+    .yt-card {
+      background: var(--panel); border: 1px solid #222f4d; border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .yt-card img { width: 100%; height: 112px; object-fit: cover; background: #000; }
+    .yt-card-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: space-between; }
+    .yt-card-title {
+      font-size: 0.83rem; font-weight: 600; line-height: 1.25;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .yt-card-actions { display: flex; gap: 6px; }
+    .yt-card-actions button { flex: 1; padding: 6px 8px; font-size: 0.78rem; justify-content: center; }
 
-    .meter-panel { margin-top:14px; background:var(--panel-light); padding:14px; border-radius:12px; }
-    .meter-header { display:flex; justify-content:space-between; align-items:center; font-size:0.9rem; margin-bottom:8px; flex-wrap:wrap; gap:8px; }
-    .badge-live { padding:4px 12px; border-radius:99px; font-size:0.8rem; font-weight:700; background:#334155; color:#cbd5e1; }
-    .badge-live.active { background:rgba(16,185,129,0.2); color:#34d399; }
-    .bar-track { height:20px; background:var(--bg); border-radius:10px; overflow:hidden; padding:2px; }
-    .bar-fill { height:100%; width:2%; border-radius:8px; background:linear-gradient(90deg,#3b82f6,#10b981,#f59e0b,#ef4444); transition:width 0.07s linear; }
-    .status-line { margin-top:8px; font-size:0.85rem; color:var(--muted); }
+    .video-box {
+      position: relative; padding-bottom: 56.25%; height: 0;
+      background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #283554;
+    }
+    .video-box iframe, #player {
+      position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    }
 
-    .side-col { display:flex; flex-direction:column; gap:18px; }
-    .section-title { display:flex; justify-content:space-between; align-items:center; margin:0 0 12px; font-size:1.1rem; }
-    .list { list-style:none; padding:0; margin:0; max-height:240px; overflow-y:auto; }
-    .list-item { display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg); padding:10px 12px; border-radius:10px; margin-bottom:8px; border:1px solid #1f2b47; }
-    .item-meta { display:flex; flex-direction:column; overflow:hidden; }
-    .item-title { font-weight:700; font-size:0.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .item-sub { font-size:0.8rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .score-pill { background:var(--accent); color:#1a1000; font-weight:900; padding:4px 10px; border-radius:8px; font-size:1.05rem; min-width:48px; text-align:center; }
+    .meter-panel {
+      margin-top: 14px; background: var(--panel-light); padding: 14px; border-radius: 12px;
+    }
+    .meter-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.9rem; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;
+    }
+    .badge-live {
+      padding: 4px 12px; border-radius: 99px; font-size: 0.8rem; font-weight: 700;
+      background: #334155; color: #cbd5e1;
+    }
+    .badge-live.active { background: rgba(16,185,129,0.2); color: #34d399; }
+    .bar-track {
+      height: 20px; background: var(--bg); border-radius: 10px; overflow: hidden; padding: 2px;
+    }
+    .bar-fill {
+      height: 100%; width: 2%; border-radius: 8px;
+      background: linear-gradient(90deg, #3b82f6, #10b981, #f59e0b, #ef4444);
+      transition: width 0.07s linear;
+    }
+    .status-line { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
 
-    .modal { display:none; position:fixed; inset:0; background:rgba(5,8,17,0.9); justify-content:center; align-items:center; z-index:999; padding:16px; }
-    .modal-card { background:linear-gradient(160deg,#1b2640,#101728); border:2px solid var(--accent); border-radius:24px; padding:36px 28px; max-width:460px; width:100%; text-align:center; box-shadow:0 0 50px rgba(245,158,11,0.25); animation:popIn 0.35s cubic-bezier(0.17,0.89,0.32,1.28); }
-    @keyframes popIn { from { transform:scale(0.75); opacity:0; } to { transform:scale(1); opacity:1; } }
-    .modal-singer { font-size:1.2rem; color:var(--muted); font-weight:600; }
-    .modal-score { font-size:5.5rem; font-weight:900; line-height:1; margin:14px 0; color:var(--accent); text-shadow:0 4px 20px rgba(245,158,11,0.4); }
-    .modal-phrase { font-size:1.15rem; line-height:1.45; margin-bottom:24px; color:#f1f5f9; }
-    #confettiCanvas { position:fixed; inset:0; pointer-events:none; z-index:1000; }
+    .side-col { display: flex; flex-direction: column; gap: 18px; }
+    .section-title {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 0 0 12px; font-size: 1.1rem;
+    }
+    .list { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow-y: auto; }
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--bg); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+      border: 1px solid #1f2b47;
+    }
+    .item-meta { display: flex; flex-direction: column; overflow: hidden; }
+    .item-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-pill {
+      background: var(--accent); color: #1a1000; font-weight: 900;
+      padding: 4px 10px; border-radius: 8px; font-size: 1.05rem; min-width: 48px; text-align: center;
+    }
 
-    body.guest-mode .audio-bar, body.guest-mode .video-box, body.guest-mode .meter-panel { display:none; }
-    body.guest-mode .layout { grid-template-columns:1fr; max-width:600px; }
-    @media (max-width:960px) { .layout { grid-template-columns:1fr; } }
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(5, 8, 17, 0.9);
+      justify-content: center; align-items: center; z-index: 999; padding: 16px;
+    }
+    .modal-card {
+      background: linear-gradient(160deg, #1b2640, #101728);
+      border: 2px solid var(--accent); border-radius: 24px; padding: 36px 28px;
+      max-width: 460px; width: 100%; text-align: center;
+      box-shadow: 0 0 50px rgba(245, 158, 11, 0.25);
+      animation: popIn 0.35s cubic-bezier(0.17, 0.89, 0.32, 1.28);
+    }
+    @keyframes popIn { from { transform: scale(0.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-singer { font-size: 1.2rem; color: var(--muted); font-weight: 600; }
+    .modal-score {
+      font-size: 5.5rem; font-weight: 900; line-height: 1; margin: 14px 0;
+      color: var(--accent); text-shadow: 0 4px 20px rgba(245,158,11,0.4);
+    }
+    .modal-phrase { font-size: 1.15rem; line-height: 1.45; margin-bottom: 24px; color: #f1f5f9; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+
+    body.guest-mode .audio-bar,
+    body.guest-mode .video-box,
+    body.guest-mode .meter-panel { display: none; }
+    body.guest-mode .layout { grid-template-columns: 1fr; max-width: 600px; }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -86,7 +196,7 @@
 
   <header>
     <div>
-      <h1>🎤 NOCHE DE KARAOKE</h1>
+      <h1>🎤 KARAOKE NIGHT LIVE</h1>
       <span id="syncBadge" style="font-size:0.8rem; color:#34d399;">🟢 Conectado a LazoLinking Server</span>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
@@ -95,10 +205,27 @@
         <select id="micSelect" onchange="switchMic()" title="Seleccionar micrófono">
           <option value="">🎙️ Micrófono predeterminado</option>
         </select>
+
+        <!-- Salida de voz en altavoces -->
         <div class="monitor-box" title="Escuchar voz en los altavoces">
-          <button id="monitorToggleBtn" class="btn-ghost" style="padding:5px 10px; font-size:0.82rem;" onclick="toggleVoiceMonitor()">🔇 Voz en Bocinas: OFF</button>
-          <input type="range" id="monitorVolume" min="0" max="2.5" step="0.1" value="1.2" style="width:75px; accent-color:#10b981;" oninput="updateMonitorGain()" />
+          <button id="monitorToggleBtn" class="btn-ghost" style="padding:5px 10px; font-size:0.82rem;" onclick="toggleVoiceMonitor()">
+            🔇 Voz en Bocinas: OFF
+          </button>
+          <input type="range" id="monitorVolume" min="0" max="2.5" step="0.1" value="1.2"
+                 style="width:68px; accent-color:#10b981;" oninput="updateMonitorGain()" title="Volumen de voz en bocinas" />
         </div>
+
+        <!-- Asistente Vocal (Filtro Paso Alto + EQ + Compresor + Eco/Reverb) -->
+        <div class="monitor-box" title="Mejora de voz: Filtro paso alto, compresor y eco/reverb suave">
+          <button id="vocalAssistBtn" class="btn-purple" style="padding:5px 10px; font-size:0.82rem;" onclick="toggleVocalAssist()">
+            ✨ Asistente Vocal: ON
+          </button>
+          <span class="slider-label">Eco/Reverb</span>
+          <input type="range" id="fxIntensity" min="0" max="1" step="0.05" value="0.35"
+                 style="width:68px; accent-color:#8b5cf6;" oninput="updateVocalEffects()" title="Intensidad de eco y reverb" />
+          <span class="slider-label" id="fxPercent">35%</span>
+        </div>
+
         <button class="btn-success" onclick="calibrateMic()">Calibrar (2s)</button>
         <button class="btn-primary" id="manualListenBtn" onclick="toggleManualListen()">🎙️ Escuchar</button>
       </div>
@@ -109,10 +236,13 @@
     <section class="card">
       <div class="row">
         <input type="text" id="singerInput" style="flex:1; min-width:140px;" placeholder="Tu nombre..." value="Participante 1" />
+
         <div class="input-clear-wrap">
-          <input type="text" id="urlInput" placeholder="Busca canción karaoke o pega enlace..." onkeydown="if(event.key==='Enter') handleSearchOrPlay()" />
+          <input type="text" id="urlInput" placeholder="Busca canción karaoke o pega enlace..."
+                 onkeydown="if(event.key==='Enter') handleSearchOrPlay()" />
           <button type="button" class="clear-btn" onclick="clearSongInput()" title="Borrar texto">✕</button>
         </div>
+
         <button class="btn-primary" onclick="searchKaraokeInApp()">🔍 Buscar Karaoke</button>
         <button class="btn-ghost" onclick="addToQueue()" title="Enviar a la cola compartida">+ Enviar a Cola</button>
         <button class="btn-success" id="playNowBtn" onclick="playNow()">▶ Cantar Ya</button>
@@ -128,7 +258,6 @@
 
       <div class="video-box">
         <div id="player"></div>
-        <button type="button" class="exit-max-btn" onclick="exitMaximizedManually()">✕ Salir de pantalla completa</button>
       </div>
 
       <div class="meter-panel">
@@ -142,7 +271,9 @@
         <div class="bar-track">
           <div class="bar-fill" id="energyBar"></div>
         </div>
-        <div class="status-line" id="statusText">Sala sincronizada en tiempo real mediante Cloudflare en lazolinking.com/karaoke.</div>
+        <div class="status-line" id="statusText">
+          Asistente Vocal activo (filtro 100 Hz, compresor y eco/reverb suave). Enciende "Voz en Bocinas" para escucharlo.
+        </div>
       </div>
     </section>
 
@@ -183,14 +314,22 @@
 
   <script src="https://www.youtube.com/iframe_api"></script>
   <script>
-    // CONFIGURACIÓN: API Key de YouTube Data API v3 y endpoint del Worker
+    // =========================================================================
+    // CONFIGURACIÓN: API Key de YouTube Data API v3 y endpoint del servidor
+    // =========================================================================
     const YOUTUBE_API_KEY = 'AIzaSyDOhp0kQx_BbN3ybH5Mf7H4GMGIrHGUPJA';
-    const API_ENDPOINT = '/karaoke/api';
+    const API_ENDPOINT = './api.php'; // Cambia a '/api' si usas Cloudflare Pages Functions
+    // =========================================================================
 
     let player;
-    let playerReady = false;
     let currentVideoId = 'aqz-KE-bpKQ';
     let audioCtx, analyser, micSource, monitorGainNode, dataArray, currentStream;
+
+    // Nodos del Asistente Vocal
+    let highpassNode, presenceNode, compressorNode;
+    let dryGainNode, wetGainNode, delayNode, delayFeedbackNode, delayToneNode, reverbNode;
+    let isVocalAssistOn = true;
+
     let isListening = false;
     let isMonitorOn = false;
     let forceScoringActive = false;
@@ -205,14 +344,7 @@
 
     let queue = [];
     let rankings = [];
-    let lastResults = [];
     let isGuestMode = false;
-    let videoMaximized = false;
-    let manualExit = false;
-    let maxTimer = null;
-    let restoreTimer = null;
-    const MAXIMIZE_AFTER_MS = 15000;
-    const RESTORE_AFTER_END_MS = 2000;
 
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
       setGuestMode(true);
@@ -230,23 +362,10 @@
         : '📱 Vista Celular (Invitado)';
       document.getElementById('playNowBtn').style.display = active ? 'none' : 'inline-flex';
       document.getElementById('nextQueueBtn').style.display = active ? 'none' : 'inline-flex';
-      if (active && player && playerReady) player.pauseVideo();
-      if (active) restoreVideo();
-      createPlayer();
-      renderQueue();
     }
 
-    function escapeHtml(text) {
-      return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function decodeHtml(text) {
-      return new DOMParser().parseFromString(text, 'text/html').documentElement.textContent;
-    }
-
-    // 1. Sincronización con el Worker
+    // 1. Sincronización con el servidor
     async function syncFromServer() {
-      const badge = document.getElementById('syncBadge');
       try {
         const res = await fetch(`${API_ENDPOINT}?t=${Date.now()}`);
         if (!res.ok) throw new Error('Error de red');
@@ -255,11 +374,11 @@
         rankings = data.rankings || [];
         renderQueue();
         renderRanking();
-        badge.innerText = '🟢 Conectado a LazoLinking Server';
-        badge.style.color = '#34d399';
+        document.getElementById('syncBadge').innerText = '🟢 Conectado a LazoLinking Server';
+        document.getElementById('syncBadge').style.color = '#34d399';
       } catch (_) {
-        badge.innerText = '🟡 Reintentando conexión con el servidor...';
-        badge.style.color = '#fbbf24';
+        document.getElementById('syncBadge').innerText = '🟡 Reintentando conexión...';
+        document.getElementById('syncBadge').style.color = '#fbbf24';
       }
     }
 
@@ -279,10 +398,10 @@
       } catch (_) {}
     }
 
-    setInterval(syncFromServer, 5000);
+    setInterval(syncFromServer, 2000);
     syncFromServer();
 
-    // 2. Buscador (YouTube Data API v3)
+    // 2. Buscador nativo dentro de la app (YouTube Data API v3)
     function clearSongInput() {
       const input = document.getElementById('urlInput');
       input.value = '';
@@ -317,52 +436,44 @@
         const res = await fetch(apiUrl);
         const data = await res.json();
 
-        if (data.error) {
-          status.innerText = `⚠️ YouTube: ${decodeHtml(data.error.message)}`;
-          grid.innerHTML = '';
-          return;
-        }
         if (!data.items || data.items.length === 0) {
           status.innerText = 'No se encontraron pistas insertables para esa búsqueda.';
           grid.innerHTML = '';
           return;
         }
 
-        lastResults = data.items;
         status.innerText = `🎤 Pistas de Karaoke disponibles (${data.items.length}):`;
-        grid.innerHTML = data.items.map((item, n) => {
+        grid.innerHTML = data.items.map(item => {
+          const id = item.id.videoId;
           const title = item.snippet.title;
           const thumb = item.snippet.thumbnails.medium.url;
+          const safeTitle = title.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
           return `
             <div class="yt-card">
               <img src="${thumb}" alt="Miniatura" loading="lazy" />
               <div class="yt-card-body">
-                <div class="yt-card-title">${title}</div>
+                <div class="yt-card-title" title="${safeTitle}">${title}</div>
                 <div class="yt-card-actions">
-                  ${!isGuestMode ? `<button class="btn-primary" onclick="selectSearchedVideo(${n})">▶ Cantar</button>` : ''}
-                  <button class="btn-success" onclick="queueSearchedVideo(${n})">+ A la Cola</button>
+                  ${!isGuestMode ? `<button class="btn-primary" onclick="selectSearchedVideo('${id}', '${safeTitle}')">▶ Cantar</button>` : ''}
+                  <button class="btn-success" onclick="queueSearchedVideo('${id}', '${safeTitle}')">+ A la Cola</button>
                 </div>
               </div>
             </div>
           `;
         }).join('');
       } catch (e) {
-        status.innerText = 'Error al consultar la búsqueda. Verifica tu conexión o las restricciones de la API Key.';
+        status.innerText = 'Error al consultar la búsqueda. Verifica tu conexión o restricciones de la API Key.';
         grid.innerHTML = '';
       }
     }
 
-    function selectSearchedVideo(n) {
-      const videoId = lastResults[n].id.videoId;
-      const title = lastResults[n].snippet.title;
+    function selectSearchedVideo(videoId, title) {
       document.getElementById('urlInput').value = `https://www.youtube.com/watch?v=${videoId}`;
       closeSearchDrawer();
       playVideoById(videoId, title);
     }
 
-    async function queueSearchedVideo(n) {
-      const videoId = lastResults[n].id.videoId;
-      const title = lastResults[n].snippet.title;
+    async function queueSearchedVideo(videoId, title) {
       const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
       await sendServerAction({
         action: 'add_queue',
@@ -370,7 +481,7 @@
       });
       closeSearchDrawer();
       clearSongInput();
-      alert(`✅ "${decodeHtml(title)}" se agregó a la cola compartida para ${singer}.`);
+      alert(`✅ "${title}" se agregó a la cola compartida para ${singer}.`);
     }
 
     function closeSearchDrawer() {
@@ -379,41 +490,35 @@
 
     // 3. Reproductor YouTube
     function onYouTubeIframeAPIReady() {
-      createPlayer();
-    }
-
-    function createPlayer() {
-      if (player || isGuestMode || !window.YT || !YT.Player) return;
-      const origin = window.location.origin !== 'null' ? window.location.origin : undefined;
+      if (isGuestMode) return;
+      const origin = window.location.origin && window.location.origin !== 'null'
+        ? window.location.origin
+        : undefined;
 
       player = new YT.Player('player', {
         videoId: currentVideoId,
-        playerVars: { playsinline: 1, rel: 0, origin },
+        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin },
         events: {
           onReady: (e) => {
-            playerReady = true;
             e.target.getIframe().setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-            // Si eligieron otra canción mientras cargaba, se reproduce ahora
-            if (e.target.getVideoData().video_id !== currentVideoId) e.target.loadVideoById(currentVideoId);
             loadMicDevices();
           },
-          onStateChange: onPlayerStateChange,
-          onError: (e) => {
-            document.getElementById('statusText').innerText = `⚠️ Error de YouTube: ${e.data}. Prueba con otra pista.`;
-          }
+          onStateChange: onPlayerStateChange
         }
       });
     }
 
     function extractVideoID(input) {
-      const text = input.trim();
-      const match = text.match(/(?:youtu\.be\/|\/v\/|\/embed\/|\/shorts\/|[?&]v=)([a-zA-Z0-9_-]{11})/);
-      if (match) return match[1];
-      return /^[a-zA-Z0-9_-]{11}$/.test(text) ? text : null;
+      const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+      const match = input.trim().match(regExp);
+      if (match && match[7].length === 11) return match[7];
+      if (/^[a-zA-Z0-9_-]{11}$/.test(input.trim())) return input.trim();
+      return null;
     }
 
     function playNow() {
-      const id = extractVideoID(document.getElementById('urlInput').value);
+      const url = document.getElementById('urlInput').value;
+      const id = extractVideoID(url);
       if (!id) {
         searchKaraokeInApp();
         return;
@@ -422,75 +527,76 @@
     }
 
     function playVideoById(id, label) {
-      manualExit = false;
-      restoreVideo();
       currentVideoId = id;
       resetMetrics();
       scoredCurrentSong = false;
-      document.getElementById('statusText').innerText = `🎶 Reproduciendo: ${decodeHtml(label)}`;
-      if (player && playerReady) player.loadVideoById(id);
-      else createPlayer();
+      if (player && typeof player.loadVideoById === 'function') {
+        player.loadVideoById(id);
+      }
+      document.getElementById('statusText').innerText = `🎶 Reproduciendo: ${label}`;
     }
 
     function onPlayerStateChange(event) {
       if (event.data === YT.PlayerState.PLAYING) {
-        scheduleMaximize();
         startScoringSession();
-      } else if (event.data === YT.PlayerState.ENDED) {
-        scheduleRestore();
-        if (!scoredCurrentSong) finishAndScore();
-      } else if (event.data === YT.PlayerState.PAUSED) {
-        clearMaxTimer();
+      } else if (event.data === YT.PlayerState.ENDED && !scoredCurrentSong) {
+        finishAndScore();
       }
     }
 
-    // Pantalla maximizada: a los 15 s de reproducción y se regresa 2 s después de terminar
-    function clearMaxTimer() {
-      clearTimeout(maxTimer);
-      maxTimer = null;
+    // 4. Micrófono + Cadena de Asistente Vocal (Filtro Paso Alto + EQ + Compresor + Eco/Reverb)
+    function createReverbImpulse(ctx, duration = 1.4, decay = 2.8) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const channelData = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+        }
+      }
+      return impulse;
     }
 
-    function scheduleMaximize() {
-      if (videoMaximized || manualExit || maxTimer) return;
-      maxTimer = setTimeout(() => {
-        maxTimer = null;
-        if (playerReady && player.getPlayerState() === YT.PlayerState.PLAYING) maximizeVideo();
-      }, MAXIMIZE_AFTER_MS);
+    function applyVocalChainSettings() {
+      if (!audioCtx || !highpassNode || !presenceNode || !compressorNode || !wetGainNode) return;
+      const intensity = parseFloat(document.getElementById('fxIntensity').value);
+      document.getElementById('fxPercent').innerText = `${Math.round(intensity * 100)}%`;
+
+      if (isVocalAssistOn) {
+        highpassNode.frequency.setTargetAtTime(100, audioCtx.currentTime, 0.02);
+        presenceNode.gain.setTargetAtTime(3.5, audioCtx.currentTime, 0.02);
+        compressorNode.threshold.setTargetAtTime(-24, audioCtx.currentTime, 0.02);
+        compressorNode.ratio.setTargetAtTime(4, audioCtx.currentTime, 0.02);
+        wetGainNode.gain.setTargetAtTime(intensity * 0.55, audioCtx.currentTime, 0.02);
+        dryGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.02);
+      } else {
+        highpassNode.frequency.setTargetAtTime(10, audioCtx.currentTime, 0.02);
+        presenceNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        compressorNode.threshold.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        compressorNode.ratio.setTargetAtTime(1, audioCtx.currentTime, 0.02);
+        wetGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        dryGainNode.gain.setTargetAtTime(1.0, audioCtx.currentTime, 0.02);
+      }
     }
 
-    function maximizeVideo() {
-      if (videoMaximized) return;
-      videoMaximized = true;
-      document.body.classList.add('video-max');
-      const el = document.documentElement;
-      if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+    function toggleVocalAssist() {
+      isVocalAssistOn = !isVocalAssistOn;
+      const btn = document.getElementById('vocalAssistBtn');
+      if (isVocalAssistOn) {
+        btn.innerText = '✨ Asistente Vocal: ON';
+        btn.className = 'btn-purple';
+      } else {
+        btn.innerText = 'Asistente Vocal: OFF';
+        btn.className = 'btn-ghost';
+      }
+      applyVocalChainSettings();
     }
 
-    function scheduleRestore() {
-      clearMaxTimer();
-      clearTimeout(restoreTimer);
-      restoreTimer = setTimeout(restoreVideo, RESTORE_AFTER_END_MS);
+    function updateVocalEffects() {
+      applyVocalChainSettings();
     }
 
-    function restoreVideo() {
-      clearMaxTimer();
-      clearTimeout(restoreTimer);
-      restoreTimer = null;
-      videoMaximized = false;
-      document.body.classList.remove('video-max');
-      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    }
-
-    function exitMaximizedManually() {
-      manualExit = true;
-      restoreVideo();
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && videoMaximized) exitMaximizedManually();
-    });
-
-    // 4. Micrófono y retorno de voz en altavoces
     async function startScoringSession() {
       if (!isListening) await initAudio();
       forceScoringActive = true;
@@ -520,9 +626,16 @@
       isMonitorOn = !isMonitorOn;
       const btn = document.getElementById('monitorToggleBtn');
       const vol = parseFloat(document.getElementById('monitorVolume').value);
-      monitorGainNode.gain.setTargetAtTime(isMonitorOn ? vol : 0, audioCtx.currentTime, 0.02);
-      btn.innerText = isMonitorOn ? '🔊 Voz en Bocinas: ON' : '🔇 Voz en Bocinas: OFF';
-      btn.className = isMonitorOn ? 'btn-success' : 'btn-ghost';
+
+      if (isMonitorOn) {
+        monitorGainNode.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.02);
+        btn.innerText = '🔊 Voz en Bocinas: ON';
+        btn.className = 'btn-success';
+      } else {
+        monitorGainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        btn.innerText = '🔇 Voz en Bocinas: OFF';
+        btn.className = 'btn-ghost';
+      }
     }
 
     function updateMonitorGain() {
@@ -533,8 +646,7 @@
 
     async function loadMicDevices() {
       try {
-        const temp = await navigator.mediaDevices.getUserMedia({ audio: true });
-        temp.getTracks().forEach(t => t.stop());
+        await navigator.mediaDevices.getUserMedia({ audio: true });
         const devices = await navigator.mediaDevices.enumerateDevices();
         const select = document.getElementById('micSelect');
         const currentVal = select.value;
@@ -551,14 +663,13 @@
 
     async function switchMic() {
       if (currentStream) currentStream.getTracks().forEach(t => t.stop());
-      if (audioCtx) await audioCtx.close();
       audioCtx = null;
       isListening = false;
       await initAudio();
     }
 
     async function initAudio() {
-      if (audioCtx && isListening) return;
+      if (audioCtx) return;
       try {
         const deviceId = document.getElementById('micSelect').value;
         currentStream = await navigator.mediaDevices.getUserMedia({
@@ -569,24 +680,83 @@
             autoGainControl: false
           }
         });
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
         micSource = audioCtx.createMediaStreamSource(currentStream);
 
+        // Rama de análisis para calificación (voz limpia sin efectos)
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 2048;
         micSource.connect(analyser);
 
+        // Cadena de Asistente Vocal para las bocinas:
+        // micSource -> Paso Alto (100Hz) -> Realce Presencia (3kHz) -> Compresor -> Dry + (Eco/Reverb) -> Monitor -> Salida
+        highpassNode = audioCtx.createBiquadFilter();
+        highpassNode.type = 'highpass';
+        highpassNode.frequency.value = 100;
+
+        presenceNode = audioCtx.createBiquadFilter();
+        presenceNode.type = 'peaking';
+        presenceNode.frequency.value = 3000;
+        presenceNode.Q.value = 1.2;
+        presenceNode.gain.value = 3.5;
+
+        compressorNode = audioCtx.createDynamicsCompressor();
+        compressorNode.threshold.value = -24;
+        compressorNode.knee.value = 18;
+        compressorNode.ratio.value = 4;
+        compressorNode.attack.value = 0.005;
+        compressorNode.release.value = 0.15;
+
+        dryGainNode = audioCtx.createGain();
+        wetGainNode = audioCtx.createGain();
+
+        // Eco suave tipo salón de karaoke (180ms con filtro cálido)
+        delayNode = audioCtx.createDelay(1.0);
+        delayNode.delayTime.value = 0.18;
+        delayFeedbackNode = audioCtx.createGain();
+        delayFeedbackNode.gain.value = 0.24;
+        delayToneNode = audioCtx.createBiquadFilter();
+        delayToneNode.type = 'lowpass';
+        delayToneNode.frequency.value = 2600;
+
+        // Reverb suave de escenario
+        reverbNode = audioCtx.createConvolver();
+        reverbNode.buffer = createReverbImpulse(audioCtx, 1.4, 2.8);
+
         monitorGainNode = audioCtx.createGain();
         monitorGainNode.gain.value = isMonitorOn ? parseFloat(document.getElementById('monitorVolume').value) : 0;
-        micSource.connect(monitorGainNode);
+
+        // Conexiones principales
+        micSource.connect(highpassNode);
+        highpassNode.connect(presenceNode);
+        presenceNode.connect(compressorNode);
+
+        // Ruta seca (voz procesada directa)
+        compressorNode.connect(dryGainNode);
+        dryGainNode.connect(monitorGainNode);
+
+        // Ruta húmeda (eco cálido + reverb)
+        compressorNode.connect(delayNode);
+        delayNode.connect(delayToneNode);
+        delayToneNode.connect(delayFeedbackNode);
+        delayFeedbackNode.connect(delayNode);
+        delayToneNode.connect(wetGainNode);
+
+        compressorNode.connect(reverbNode);
+        reverbNode.connect(wetGainNode);
+
+        wetGainNode.connect(monitorGainNode);
         monitorGainNode.connect(audioCtx.destination);
+
+        applyVocalChainSettings();
 
         dataArray = new Float32Array(analyser.fftSize);
         isListening = true;
         loadMicDevices();
         analyzeLoop();
       } catch (_) {
-        document.getElementById('statusText').innerText = '⚠️ No se pudo abrir el micrófono. Revisa el permiso del navegador.';
+        document.getElementById('statusText').innerText =
+          '⚠️ No se pudo abrir el micrófono. Revisa el permiso en el navegador.';
       }
     }
 
@@ -613,37 +783,32 @@
       totalFrames = 0; activeFrames = 0; energySum = 0; pitchStableFrames = 0; lastPitch = 0;
     }
 
-    let loopId = null;
     function analyzeLoop() {
-      if (loopId) cancelAnimationFrame(loopId);
-      const step = () => {
-        if (!isListening) return;
-        loopId = requestAnimationFrame(step);
+      if (!isListening) return;
+      requestAnimationFrame(analyzeLoop);
 
-        const ytPlaying = playerReady && player.getPlayerState() === YT.PlayerState.PLAYING;
-        if (!ytPlaying && !forceScoringActive) return;
+      const ytPlaying = player && typeof player.getPlayerState === 'function' && player.getPlayerState() === YT.PlayerState.PLAYING;
+      if (!ytPlaying && !forceScoringActive) return;
 
-        analyser.getFloatTimeDomainData(dataArray);
-        const rms = getRMS(dataArray);
-        totalFrames++;
+      analyser.getFloatTimeDomainData(dataArray);
+      const rms = getRMS(dataArray);
+      totalFrames++;
 
-        const bar = document.getElementById('energyBar');
-        if (rms > noiseFloor) {
-          activeFrames++;
-          const netEnergy = Math.min(1, (rms - noiseFloor) * 8.5);
-          energySum += netEnergy;
-          bar.style.width = `${Math.max(8, Math.round(netEnergy * 100))}%`;
+      const bar = document.getElementById('energyBar');
+      if (rms > noiseFloor) {
+        activeFrames++;
+        const netEnergy = Math.min(1, (rms - noiseFloor) * 8.5);
+        energySum += netEnergy;
+        bar.style.width = `${Math.max(8, Math.round(netEnergy * 100))}%`;
 
-          const pitch = detectPitch(dataArray, audioCtx.sampleRate);
-          if (pitch > 85 && pitch < 950) {
-            if (lastPitch > 0 && Math.abs(pitch - lastPitch) < 20) pitchStableFrames++;
-            lastPitch = pitch;
-          }
-        } else {
-          bar.style.width = '3%';
+        const pitch = detectPitch(dataArray, audioCtx.sampleRate);
+        if (pitch > 85 && pitch < 950) {
+          if (lastPitch > 0 && Math.abs(pitch - lastPitch) < 20) pitchStableFrames++;
+          lastPitch = pitch;
         }
-      };
-      step();
+      } else {
+        bar.style.width = '3%';
+      }
     }
 
     function getRMS(buf) {
@@ -667,13 +832,12 @@
 
     async function finishAndScore() {
       scoredCurrentSong = true;
-      scheduleRestore();
       forceScoringActive = false;
       document.getElementById('micBadge').innerText = 'En espera';
       document.getElementById('micBadge').classList.remove('active');
       document.getElementById('manualListenBtn').innerText = '🎙️ Escuchar';
 
-      if (player && playerReady) player.pauseVideo();
+      if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
 
       const participation = totalFrames > 0 ? activeFrames / totalFrames : 0;
       const avgEnergy = activeFrames > 0 ? energySum / activeFrames : 0;
@@ -691,7 +855,10 @@
       playFanfare(finalScore);
       if (finalScore >= 7.5) launchConfetti();
 
-      await sendServerAction({ action: 'add_score', entry: { singer, score: finalScore } });
+      await sendServerAction({
+        action: 'add_score',
+        entry: { singer, score: finalScore }
+      });
       resetMetrics();
     }
 
@@ -703,7 +870,7 @@
       return '🎤 ¡VALIENTE PARTICIPACIÓN! El talento es opcional cuando hay tanto sentimiento.';
     }
 
-    // 5. Cola compartida
+    // 5. Cola Compartida
     async function addToQueue() {
       const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
       const url = document.getElementById('urlInput').value.trim();
@@ -712,7 +879,10 @@
         searchKaraokeInApp();
         return;
       }
-      await sendServerAction({ action: 'add_queue', item: { singer, videoId: id, title: `Pista ${id}`, url } });
+      await sendServerAction({
+        action: 'add_queue',
+        item: { singer, videoId: id, title: `Pista ${id}`, url }
+      });
       clearSongInput();
     }
 
@@ -722,11 +892,10 @@
         return;
       }
       const next = queue[0];
+      await sendServerAction({ action: 'shift_queue' });
       document.getElementById('singerInput').value = next.singer;
       document.getElementById('urlInput').value = next.url;
-      // Se reproduce antes de avisar al servidor para no perder el permiso del clic
       playVideoById(next.videoId, next.title || next.videoId);
-      await sendServerAction({ action: 'shift_queue' });
     }
 
     async function removeFromQueue(idx) {
@@ -743,8 +912,8 @@
       list.innerHTML = queue.map((item, i) => `
         <li class="list-item">
           <div class="item-meta">
-            <span class="item-title">${i + 1}. ${escapeHtml(item.singer)}</span>
-            <span class="item-sub">${escapeHtml(decodeHtml(item.title || item.videoId))}</span>
+            <span class="item-title">${i + 1}. ${item.singer}</span>
+            <span class="item-sub">${item.title || item.videoId}</span>
           </div>
           ${!isGuestMode ? `<button class="btn-danger" onclick="removeFromQueue(${i})">✕</button>` : ''}
         </li>
@@ -759,7 +928,7 @@
       }
       list.innerHTML = rankings.map((r, i) => `
         <li class="list-item">
-          <span class="item-title">${i === 0 ? '👑' : '#' + (i + 1)} ${escapeHtml(r.singer)}</span>
+          <span class="item-title">${i === 0 ? '👑' : '#' + (i + 1)} ${r.singer}</span>
           <span class="score-pill">${Number(r.score).toFixed(1)}</span>
         </li>
       `).join('');
@@ -771,7 +940,7 @@
     }
 
     function closeModal() { document.getElementById('scoreModal').style.display = 'none'; }
-    function closeModalAndNext() { closeModal(); if (queue.length > 0 && !isGuestMode) playNextInQueue(); }
+    function closeModalAndNext() { closeModal(); if (queue.length > 0) playNextInQueue(); }
 
     function playFanfare(score) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
