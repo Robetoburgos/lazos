@@ -256,7 +256,7 @@
         <div class="search-grid" id="searchResultsGrid"></div>
       </div>
 
-      <div class="video-box">
+      <div class="video-box" id="videoBox">
         <div id="player"></div>
       </div>
 
@@ -321,8 +321,13 @@
     const API_ENDPOINT = './api.php'; // Cambia a '/api' si usas Cloudflare Pages Functions
     // =========================================================================
 
-    let player;
+    let player = null;
+    let isPlayerReady = false;
+    let ytApiReady = false;
+    let pendingVideoId = null;
     let currentVideoId = 'aqz-KE-bpKQ';
+    let lastSearchResults = [];
+
     let audioCtx, analyser, micSource, monitorGainNode, dataArray, currentStream;
 
     // Nodos del Asistente Vocal
@@ -352,6 +357,10 @@
 
     function toggleGuestMode() {
       setGuestMode(!isGuestMode);
+      // Si se cambia de invitado a pantalla principal, inicializar el reproductor
+      if (!isGuestMode && !player) {
+        initYouTubePlayer(currentVideoId);
+      }
     }
 
     function setGuestMode(active) {
@@ -415,6 +424,15 @@
       else searchKaraokeInApp();
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     async function searchKaraokeInApp() {
       const rawQuery = document.getElementById('urlInput').value.trim();
       if (!rawQuery) {
@@ -442,70 +460,130 @@
           return;
         }
 
-        status.innerText = `🎤 Pistas de Karaoke disponibles (${data.items.length}):`;
-        grid.innerHTML = data.items.map(item => {
-          const id = item.id.videoId;
-          const title = item.snippet.title;
-          const thumb = item.snippet.thumbnails.medium.url;
-          const safeTitle = title.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-          return `
-            <div class="yt-card">
-              <img src="${thumb}" alt="Miniatura" loading="lazy" />
-              <div class="yt-card-body">
-                <div class="yt-card-title" title="${safeTitle}">${title}</div>
-                <div class="yt-card-actions">
-                  ${!isGuestMode ? `<button class="btn-primary" onclick="selectSearchedVideo('${id}', '${safeTitle}')">▶ Cantar</button>` : ''}
-                  <button class="btn-success" onclick="queueSearchedVideo('${id}', '${safeTitle}')">+ A la Cola</button>
-                </div>
+        lastSearchResults = data.items.map(item => ({
+          id: item.id.videoId,
+          title: item.snippet.title,
+          thumb: item.snippet.thumbnails.medium.url
+        }));
+
+        status.innerText = `🎤 Pistas de Karaoke disponibles (${lastSearchResults.length}):`;
+        grid.innerHTML = lastSearchResults.map((item, idx) => `
+          <div class="yt-card">
+            <img src="${escapeHtml(item.thumb)}" alt="Miniatura" loading="lazy" />
+            <div class="yt-card-body">
+              <div class="yt-card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+              <div class="yt-card-actions">
+                ${!isGuestMode ? `<button class="btn-primary" onclick="selectSearchedIndex(${idx})">▶ Cantar</button>` : ''}
+                <button class="btn-success" onclick="queueSearchedIndex(${idx})">+ A la Cola</button>
               </div>
             </div>
-          `;
-        }).join('');
+          </div>
+        `).join('');
       } catch (e) {
         status.innerText = 'Error al consultar la búsqueda. Verifica tu conexión o restricciones de la API Key.';
         grid.innerHTML = '';
       }
     }
 
-    function selectSearchedVideo(videoId, title) {
-      document.getElementById('urlInput').value = `https://www.youtube.com/watch?v=${videoId}`;
+    function selectSearchedIndex(idx) {
+      const item = lastSearchResults[idx];
+      if (!item) return;
+      document.getElementById('urlInput').value = `https://www.youtube.com/watch?v=${item.id}`;
       closeSearchDrawer();
-      playVideoById(videoId, title);
+      playVideoById(item.id, item.title);
     }
 
-    async function queueSearchedVideo(videoId, title) {
+    async function queueSearchedIndex(idx) {
+      const item = lastSearchResults[idx];
+      if (!item) return;
       const singer = document.getElementById('singerInput').value.trim() || 'Invitado';
       await sendServerAction({
         action: 'add_queue',
-        item: { singer, videoId, title, url: `https://www.youtube.com/watch?v=${videoId}` }
+        item: {
+          singer,
+          videoId: item.id,
+          title: item.title,
+          url: `https://www.youtube.com/watch?v=${item.id}`
+        }
       });
       closeSearchDrawer();
       clearSongInput();
-      alert(`✅ "${title}" se agregó a la cola compartida para ${singer}.`);
+      alert(`✅ "${item.title}" se agregó a la cola compartida para ${singer}.`);
     }
 
     function closeSearchDrawer() {
       document.getElementById('searchDrawer').style.display = 'none';
     }
 
-    // 3. Reproductor YouTube
+    // 3. Reproductor YouTube robusto con fallback iframe y manejo de errores
     function onYouTubeIframeAPIReady() {
-      if (isGuestMode) return;
-      const origin = window.location.origin && window.location.origin !== 'null'
-        ? window.location.origin
-        : undefined;
+      ytApiReady = true;
+      if (!isGuestMode) {
+        initYouTubePlayer(pendingVideoId || currentVideoId);
+      }
+    }
 
-      player = new YT.Player('player', {
-        videoId: currentVideoId,
-        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin },
-        events: {
-          onReady: (e) => {
-            e.target.getIframe().setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-            loadMicDevices();
-          },
-          onStateChange: onPlayerStateChange
-        }
-      });
+    function initYouTubePlayer(videoId) {
+      if (!ytApiReady || !window.YT || !YT.Player) {
+        loadFallbackIframe(videoId);
+        return;
+      }
+
+      const box = document.getElementById('videoBox');
+      if (!document.getElementById('player')) {
+        box.innerHTML = '<div id="player"></div>';
+      }
+
+      const playerVars = { playsinline: 1, rel: 0, enablejsapi: 1, autoplay: 1 };
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        playerVars.origin = location.origin;
+      }
+
+      try {
+        player = new YT.Player('player', {
+          videoId,
+          playerVars,
+          events: {
+            onReady: (e) => {
+              isPlayerReady = true;
+              const iframe = e.target.getIframe();
+              if (iframe) iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+              loadMicDevices();
+              if (pendingVideoId && pendingVideoId !== videoId) {
+                const next = pendingVideoId;
+                pendingVideoId = null;
+                e.target.loadVideoById(next);
+              }
+            },
+            onStateChange: onPlayerStateChange,
+            onError: onPlayerError
+          }
+        });
+      } catch (_) {
+        loadFallbackIframe(videoId);
+      }
+    }
+
+    function loadFallbackIframe(videoId) {
+      const box = document.getElementById('videoBox');
+      const src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1`;
+      box.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      player = null;
+      isPlayerReady = false;
+    }
+
+    function onPlayerError(event) {
+      const code = event.data;
+      const msgMap = {
+        2: 'ID de video inválido.',
+        5: 'Error de reproducción HTML5 en este navegador.',
+        100: 'El video fue eliminado o es privado.',
+        101: 'El dueño del video no permite reproducirlo fuera de YouTube.',
+        150: 'El dueño del video no permite reproducirlo fuera de YouTube.',
+        153: 'Error de configuración de origen/referrer del reproductor.'
+      };
+      const reason = msgMap[code] || `Error desconocido (${code}).`;
+      document.getElementById('statusText').innerText = `⚠️ YouTube: ${reason} Prueba otra versión del karaoke.`;
     }
 
     function extractVideoID(input) {
@@ -530,10 +608,16 @@
       currentVideoId = id;
       resetMetrics();
       scoredCurrentSong = false;
-      if (player && typeof player.loadVideoById === 'function') {
-        player.loadVideoById(id);
-      }
       document.getElementById('statusText').innerText = `🎶 Reproduciendo: ${label}`;
+
+      if (player && isPlayerReady && typeof player.loadVideoById === 'function') {
+        player.loadVideoById(id);
+      } else if (ytApiReady && window.YT && YT.Player) {
+        pendingVideoId = id;
+        initYouTubePlayer(id);
+      } else {
+        loadFallbackIframe(id);
+      }
     }
 
     function onPlayerStateChange(event) {
@@ -683,13 +767,10 @@
         audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
         micSource = audioCtx.createMediaStreamSource(currentStream);
 
-        // Rama de análisis para calificación (voz limpia sin efectos)
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 2048;
         micSource.connect(analyser);
 
-        // Cadena de Asistente Vocal para las bocinas:
-        // micSource -> Paso Alto (100Hz) -> Realce Presencia (3kHz) -> Compresor -> Dry + (Eco/Reverb) -> Monitor -> Salida
         highpassNode = audioCtx.createBiquadFilter();
         highpassNode.type = 'highpass';
         highpassNode.frequency.value = 100;
@@ -710,7 +791,6 @@
         dryGainNode = audioCtx.createGain();
         wetGainNode = audioCtx.createGain();
 
-        // Eco suave tipo salón de karaoke (180ms con filtro cálido)
         delayNode = audioCtx.createDelay(1.0);
         delayNode.delayTime.value = 0.18;
         delayFeedbackNode = audioCtx.createGain();
@@ -719,23 +799,19 @@
         delayToneNode.type = 'lowpass';
         delayToneNode.frequency.value = 2600;
 
-        // Reverb suave de escenario
         reverbNode = audioCtx.createConvolver();
         reverbNode.buffer = createReverbImpulse(audioCtx, 1.4, 2.8);
 
         monitorGainNode = audioCtx.createGain();
         monitorGainNode.gain.value = isMonitorOn ? parseFloat(document.getElementById('monitorVolume').value) : 0;
 
-        // Conexiones principales
         micSource.connect(highpassNode);
         highpassNode.connect(presenceNode);
         presenceNode.connect(compressorNode);
 
-        // Ruta seca (voz procesada directa)
         compressorNode.connect(dryGainNode);
         dryGainNode.connect(monitorGainNode);
 
-        // Ruta húmeda (eco cálido + reverb)
         compressorNode.connect(delayNode);
         delayNode.connect(delayToneNode);
         delayToneNode.connect(delayFeedbackNode);
@@ -787,7 +863,7 @@
       if (!isListening) return;
       requestAnimationFrame(analyzeLoop);
 
-      const ytPlaying = player && typeof player.getPlayerState === 'function' && player.getPlayerState() === YT.PlayerState.PLAYING;
+      const ytPlaying = player && isPlayerReady && typeof player.getPlayerState === 'function' && player.getPlayerState() === YT.PlayerState.PLAYING;
       if (!ytPlaying && !forceScoringActive) return;
 
       analyser.getFloatTimeDomainData(dataArray);
@@ -837,7 +913,7 @@
       document.getElementById('micBadge').classList.remove('active');
       document.getElementById('manualListenBtn').innerText = '🎙️ Escuchar';
 
-      if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
+      if (player && isPlayerReady && typeof player.pauseVideo === 'function') player.pauseVideo();
 
       const participation = totalFrames > 0 ? activeFrames / totalFrames : 0;
       const avgEnergy = activeFrames > 0 ? energySum / activeFrames : 0;
@@ -912,8 +988,8 @@
       list.innerHTML = queue.map((item, i) => `
         <li class="list-item">
           <div class="item-meta">
-            <span class="item-title">${i + 1}. ${item.singer}</span>
-            <span class="item-sub">${item.title || item.videoId}</span>
+            <span class="item-title">${i + 1}. ${escapeHtml(item.singer)}</span>
+            <span class="item-sub">${escapeHtml(item.title || item.videoId)}</span>
           </div>
           ${!isGuestMode ? `<button class="btn-danger" onclick="removeFromQueue(${i})">✕</button>` : ''}
         </li>
@@ -928,7 +1004,7 @@
       }
       list.innerHTML = rankings.map((r, i) => `
         <li class="list-item">
-          <span class="item-title">${i === 0 ? '👑' : '#' + (i + 1)} ${r.singer}</span>
+          <span class="item-title">${i === 0 ? '👑' : '#' + (i + 1)} ${escapeHtml(r.singer)}</span>
           <span class="score-pill">${Number(r.score).toFixed(1)}</span>
         </li>
       `).join('');
